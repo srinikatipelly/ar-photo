@@ -108,6 +108,21 @@
     }
 
 
+    /* ── Start step: camera tip + the one tap that allows sound ──── */
+    #start { display: none; flex-direction: column; align-items: center; }
+    #start-tip {
+      margin-top: 30px; max-width: 300px; text-align: center; line-height: 1.5;
+      color: #f9e6c2; font-size: 17px;
+    }
+    #start-btn {
+      margin-top: 28px; padding: 15px 38px; border: none; cursor: pointer;
+      border-radius: 999px; font-size: 16px; font-weight: 700;
+      background: linear-gradient(90deg, #d4af37, #f9e6c2); color: #0F3535;
+      box-shadow: 0 6px 24px rgba(212,175,55,0.28);
+    }
+    #start-btn:active { transform: scale(0.96); }
+    #start-note { margin-top: 14px; color: rgba(249,230,194,0.6); font-size: 12px; }
+
     /* Respect users who ask the OS to minimise motion. */
     @media (prefers-reduced-motion: reduce) {
       #loading-caption .cap, #progress-fill { transition: none; }
@@ -270,6 +285,12 @@
       <span class="cap"></span>
     </div>
     <div id="progress-track"><div id="progress-fill"></div></div>
+    <!-- Replaces the caption and progress line once assets are ready. -->
+    <div id="start">
+      <p id="start-tip">Tip: hold your camera towards the photo frame</p>
+      <button id="start-btn">Tap to start</button>
+      <small id="start-note">🔊 Plays with sound</small>
+    </div>
   </div>
 
   <button id="sound-btn" aria-label="Turn sound off" aria-pressed="true">
@@ -287,7 +308,7 @@
     </svg>
   </button>
   <button id="watch-btn">✨ Play as video</button>
-  <div id="hint" style="display:none; opacity:0;">Point your camera at the photo frame</div>
+  <div id="hint" style="display:none; opacity:0;">Hold your camera towards the photo frame</div>
 
   <div id="error">
     <div id="error-icon">⚠️</div>
@@ -489,6 +510,38 @@
         v.muted = true
         v.play().catch((e) => console.warn('[AR] Video play failed:', e))
         syncSoundIcon()
+      })
+    }
+
+    /**
+     * Show the camera tip and wait for one tap, so video can play with sound.
+     *
+     * Browsers block un-muted playback until the visitor has interacted with the
+     * page, and opening it from a QR code doesn't count. iOS also grants this
+     * per <video> element, so every video is unlocked inside the tap itself.
+     */
+    function waitForStart(videos) {
+      clearInterval(captionTimer)
+      loadingCaption.style.display = 'none'
+      document.getElementById('progress-track').style.display = 'none'
+      document.getElementById('start').style.display = 'flex'
+
+      return new Promise((resolve) => {
+        document.getElementById('start-btn').addEventListener('click', () => {
+          videos.forEach((v) => {
+            v.muted = false
+            if (v.preload === 'none') {
+              v.load()   // unlocks an album video without downloading it yet
+            } else {
+              const playing = v.play()
+              v.pause()
+              if (playing) playing.catch(() => {})   // interrupted by pause(), as intended
+            }
+          })
+          document.getElementById('start').style.display = 'none'
+          document.getElementById('progress-track').style.display = ''
+          resolve()
+        }, { once: true })
       })
     }
 
@@ -811,6 +864,9 @@
           // ── Start camera (mirrors the single-photo path) ──
           setStep('step-camera', 'active')
           setProgress(70, 'Opening your camera…')
+          // Before the timeout below on purpose: a visitor who takes a while to
+          // tap must not trip the AR timeout.
+          await waitForStart(videos)
           const hardTimeout = setTimeout(() => {
             stopAR()
             showError('AR timed out.', 'Camera or tracker took too long. Tap "Try again".')
@@ -828,7 +884,7 @@
           loadingEl.style.display = 'none'
           hintEl.style.display    = 'block'
           hintEl.style.opacity    = '1'
-          hintEl.textContent      = 'Point your camera at any photo in the album'
+          hintEl.textContent      = 'Hold your camera towards an album photo'
 
           arActive = true
           watchBtn.style.display = 'flex'
@@ -992,6 +1048,9 @@
         // ── Step 6: Start camera ──────────────────────────────────────────
         setStep('step-camera', 'active')
         setProgress(70, 'Opening your camera…')
+
+        // Before the timeout below, as in the album path.
+        await waitForStart([video])
 
         const hardTimeout = setTimeout(() => {
           stopAR()
