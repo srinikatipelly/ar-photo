@@ -51,7 +51,9 @@ export default async function PricingPage() {
               ? 'mx-auto max-w-sm'
               : pricingTiers.length === 2
                 ? 'mx-auto max-w-3xl sm:grid-cols-2'
-                : 'lg:grid-cols-3'
+                : pricingTiers.length === 3
+                  ? 'lg:grid-cols-3'
+                  : 'sm:grid-cols-2 lg:grid-cols-4'
           }`}
         >
           {pricingTiers.map((tier) => (

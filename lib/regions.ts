@@ -78,6 +78,7 @@ export const REGIONS: Record<Region, RegionConfig> = {
       // Delivery is included in the price, so there is no separate shipping line
       // at checkout. See app/api/checkout/route.ts.
       frame: { price: '$69', was: '$89' },
+      magnets: { price: 'From $25' },
       digital: { price: '$19', was: '$29' },
       realEstate: { price: 'Custom' },
     },
@@ -102,6 +103,7 @@ export const REGIONS: Record<Region, RegionConfig> = {
       // India is a digital-only market (no physical shipping). Frame/realEstate kept
       // for type completeness but hidden from India's pricing - see TIER_VISIBILITY.
       frame: { price: '₹499' },
+      magnets: { price: 'Custom' },   // Australia only - hidden here
       realEstate: { price: 'Custom' },
     },
   },
@@ -123,6 +125,7 @@ export const REGIONS: Record<Region, RegionConfig> = {
     prices: {
       // TODO(region): confirm real USD prices (these are the plan's example figures).
       frame: { price: '$29' },
+      magnets: { price: 'Custom' },   // Australia only - hidden here
       digital: { price: 'From $15' },
       realEstate: { price: 'Custom' },
     },
@@ -178,7 +181,7 @@ export type RegionalBrand = ReturnType<typeof getBrand>
  * just the digital product.
  */
 export const TIER_VISIBILITY: Record<Region, PricingKey[]> = {
-  au: ['frame', 'digital', 'realEstate'],
+  au: ['frame', 'magnets', 'digital', 'realEstate'],
   in: ['digital'],
   // TODO(region): confirm US lineup - strategy implies digital-only too, but US was
   // deferred ("fine for now"), so all tiers stay visible with placeholder USD prices.

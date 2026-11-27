@@ -213,8 +213,21 @@ export function getService(slug: string): Service | undefined {
 }
 
 // ── Pricing ─────────────────────────────────────────────────────────────────--
+// Fridge magnets are enquiry-only for now, so checkout does not use these prices.
+// AUD, delivery included.
+export const fridgeMagnets = {
+  description:
+    'Your memories on the fridge, brought to life. Each magnet has its own photo and video - one QR code plays whichever magnet your camera sees.',
+  options: [
+    { name: '1 AR fridge magnet', price: 25 },
+    { name: '2 AR fridge magnets', price: 39 },
+    { name: '4 AR fridge magnets', price: 49 },
+    { name: '1 large 4×6 AR photo magnet', price: 39 },
+  ],
+}
+
 /** Stable identifier per tier - used to look up region price overrides in lib/regions.ts. */
-export type PricingKey = 'frame' | 'digital' | 'realEstate'
+export type PricingKey = 'frame' | 'magnets' | 'digital' | 'realEstate'
 
 export type PricingTier = {
   /** Stable key for region-aware price/currency lookups (see lib/regions.ts). */
@@ -250,6 +263,16 @@ export const pricingTiers: PricingTier[] = [
     cta: 'Order your frame',
     href: '/landing/order',
     featured: true,
+  },
+  {
+    key: 'magnets',
+    name: 'AR Fridge Magnets',
+    price: 'From $25',
+    unit: 'delivered Australia-wide',
+    description: 'Your memories on the fridge, each magnet playing its own video in AR.',
+    features: fridgeMagnets.options.map((o) => `${o.name} - $${o.price}`),
+    cta: 'Choose your magnets',
+    href: '/landing/order?kind=magnets',
   },
   {
     key: 'digital',

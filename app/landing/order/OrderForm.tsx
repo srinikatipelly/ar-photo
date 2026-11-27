@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { compileImageTarget } from '@/app/upload/compile'
 import { createBrowserSupabase } from '@/lib/supabase/client'
+import { FridgeMagnets } from '@/components/site/FridgeMagnets'
+import { fridgeMagnets } from '@/lib/site-content'
 
 type Step = 'form' | 'compiling' | 'uploading' | 'error'
 
@@ -29,20 +31,29 @@ function SalePrice({ was, now }: { was: number; now: number }) {
   )
 }
 
-const PRODUCTS = [
+// 'magnets' is enquiry-only: it shows prices and hides the checkout form.
+type Product = 'frame' | 'digital' | 'magnets'
+
+const PRODUCTS: { key: Product; name: string; price: number; was?: number; detail: string }[] = [
   {
-    digital: false,
+    key: 'frame',
     name: 'AR Frame',
     price: FRAME_PRICE,
     was: FRAME_WAS_PRICE,
     detail: '6×8 photo frame, delivery included Australia-wide.',
   },
   {
-    digital: true,
+    key: 'digital',
     name: 'Digital AR Copy',
     price: DIGITAL_PRICE,
     was: DIGITAL_WAS_PRICE,
     detail: 'QR code delivered by email. No physical frame.',
+  },
+  {
+    key: 'magnets',
+    name: 'AR Fridge Magnets',
+    price: Math.min(...fridgeMagnets.options.map((o) => o.price)),
+    detail: 'Packs of 1, 2 or 4, or a large 4×6. Order by enquiry.',
   },
 ]
 
@@ -189,7 +200,9 @@ export default function OrderForm() {
   const [consentStore, setConsentStore] = useState(false)
   const [cancelled, setCancelled] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
-  const [isDigital, setIsDigital] = useState(false)
+  const [product, setProduct] = useState<Product>('frame')
+  const isDigital = product === 'digital'
+  const isMagnets = product === 'magnets'
 
   const [delivery, setDelivery] = useState<Address>(emptyAddr())
   const [postalSameAsDelivery, setPostalSame] = useState(true)
@@ -226,7 +239,8 @@ export default function OrderForm() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('cancelled') === '1') setCancelled(true)
-    if (params.get('kind') === 'digital') setIsDigital(true)
+    const kind = params.get('kind')
+    if (kind === 'digital' || kind === 'magnets') setProduct(kind)
   }, [])
 
   useEffect(() => {
@@ -279,8 +293,8 @@ export default function OrderForm() {
     setFieldErrors((prev) => { const n = { ...prev }; delete n[key]; return n })
   }
 
-  function chooseProduct(digital: boolean) {
-    setIsDigital(digital)
+  function chooseProduct(next: Product) {
+    setProduct(next)
     // Address errors belong to the frame option only, so don't carry them over.
     setFieldErrors((prev) =>
       Object.fromEntries(Object.entries(prev).filter(([k]) => !/^(delivery|postal)/.test(k))),
@@ -440,26 +454,30 @@ export default function OrderForm() {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-14 sm:px-10">
       <span className="eyebrow">{isDigital ? 'Digital AR Only' : 'Order'}</span>
-      <h1 className="mt-3 font-display text-4xl text-cream sm:text-5xl">AR Personalised Frames</h1>
+      <h1 className="mt-3 font-display text-4xl text-cream sm:text-5xl">
+        {isMagnets ? 'AR Fridge Magnets' : 'AR Personalised Frames'}
+      </h1>
       <p className="mt-3 font-display text-xl text-gold-brand">
-        Your photo. Your video. Alive on the wall.
+        Your photo. Your video. Alive on the {isMagnets ? 'fridge' : 'wall'}.
       </p>
       <p className="mt-3 max-w-xl text-sm leading-relaxed text-cream/70">
-        Scan the QR code on your frame and watch your still photo transform into a moving video
-        memory - relived, every single time.{' '}
-        {isDigital
-          ? 'This is a Digital AR Only order - no physical frame is sent. Within 1-2 business days we’ll email your photo with the QR code attached, ready to print and frame yourself.'
-          : "We'll craft your personalised AR frame and dispatch it in 2-3 business days."}
+        Scan the QR code and watch your still photo transform into a moving video memory - relived,
+        every single time.{' '}
+        {isMagnets
+          ? 'Choose a magnet option below and send us an enquiry - we’ll take it from there.'
+          : isDigital
+            ? 'This is a Digital AR Only order - no physical frame is sent. Within 1-2 business days we’ll email your photo with the QR code attached, ready to print and frame yourself.'
+            : "We'll craft your personalised AR frame and dispatch it in 2-3 business days."}
       </p>
 
-      {/* Product choice - both options, with prices */}
+      {/* Product choice - every option, with prices */}
       <fieldset className="mt-8">
         <legend className="mb-3 text-xs font-semibold uppercase tracking-widest text-gold-brand">
           Choose your option
         </legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           {PRODUCTS.map((p) => {
-            const selected = isDigital === p.digital
+            const selected = product === p.key
             return (
               <label
                 key={p.name}
@@ -471,13 +489,17 @@ export default function OrderForm() {
                   type="radio"
                   name="product"
                   checked={selected}
-                  onChange={() => chooseProduct(p.digital)}
+                  onChange={() => chooseProduct(p.key)}
                   className="mt-1 h-4 w-4 shrink-0 accent-gold-brand"
                 />
                 <span>
                   <span className="block text-sm font-semibold text-cream">{p.name}</span>
                   <span className="mt-1.5 block text-sm">
-                    <SalePrice was={p.was} now={p.price} />
+                    {p.was ? (
+                      <SalePrice was={p.was} now={p.price} />
+                    ) : (
+                      <span className="text-lg font-bold text-cream">From ${p.price}</span>
+                    )}
                   </span>
                   <span className="mt-1.5 block text-xs leading-relaxed text-cream/60">{p.detail}</span>
                 </span>
@@ -486,6 +508,8 @@ export default function OrderForm() {
           })}
         </div>
       </fieldset>
+
+      {isMagnets && <FridgeMagnets className="mt-4" />}
 
       {/* How it works - 3 simple steps */}
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -504,6 +528,9 @@ export default function OrderForm() {
         ))}
       </div>
 
+      {/* Checkout. Hidden rather than removed for magnets: the file inputs get their
+          change listeners once, on mount, and must stay in the page. */}
+      <div hidden={isMagnets}>
       {cancelled && (
         <div className="mt-6 rounded-2xl border border-gold-brand/30 bg-gold-brand/10 p-4 text-sm text-cream/80">
           Your payment was cancelled and you have not been charged. Your details are below - complete
@@ -708,6 +735,7 @@ export default function OrderForm() {
         <span>✉️ Confirmation sent to your email</span>
         <span>{isDigital ? '📱 Photo + QR emailed in 1-2 business days' : '📦 Dispatched in 2-3 business days'}</span>
         <span>🎥 Video: max 1 min · 200 MB</span>
+      </div>
       </div>
     </main>
   )
