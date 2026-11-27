@@ -417,8 +417,8 @@ export default function UploadPage() {
 
             <p className="mt-4 text-xs text-zinc-400">
               Questions?{' '}
-              <a href="mailto:thegoldenframecreations@gmail.com" className="underline underline-offset-2 hover:text-zinc-600">
-                thegoldenframecreations@gmail.com
+              <a href="mailto:hello@thegoldenframe.com.au" className="underline underline-offset-2 hover:text-zinc-600">
+                hello@thegoldenframe.com.au
               </a>
               {' '}· +61 468 320 987
             </p>

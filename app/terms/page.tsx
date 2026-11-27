@@ -334,8 +334,8 @@ export default function TermsPage() {
             <p className="mt-1">ABN: 24 695 374 835</p>
             <p className="mt-1">
               Email:{' '}
-              <a href="mailto:thegoldenframecreations@gmail.com" className="text-amber-600 underline hover:text-amber-700">
-                thegoldenframecreations@gmail.com
+              <a href="mailto:hello@thegoldenframe.com.au" className="text-amber-600 underline hover:text-amber-700">
+                hello@thegoldenframe.com.au
               </a>
             </p>
             <p className="mt-1">

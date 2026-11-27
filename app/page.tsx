@@ -163,8 +163,8 @@ export default function Home() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="mt-0.5 text-amber-500">✉️</span>
-                  <a href="mailto:thegoldenframecreations@gmail.com" className="break-all text-zinc-600 hover:text-amber-600">
-                    thegoldenframecreations@gmail.com
+                  <a href="mailto:hello@thegoldenframe.com.au" className="break-all text-zinc-600 hover:text-amber-600">
+                    hello@thegoldenframe.com.au
                   </a>
                 </li>
                 <li className="flex items-start gap-2.5">
