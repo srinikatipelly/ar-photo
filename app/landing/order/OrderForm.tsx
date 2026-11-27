@@ -29,6 +29,23 @@ function SalePrice({ was, now }: { was: number; now: number }) {
   )
 }
 
+const PRODUCTS = [
+  {
+    digital: false,
+    name: 'AR Frame',
+    price: FRAME_PRICE,
+    was: FRAME_WAS_PRICE,
+    detail: '6×8 photo frame, delivery included Australia-wide.',
+  },
+  {
+    digital: true,
+    name: 'Digital AR Copy',
+    price: DIGITAL_PRICE,
+    was: DIGITAL_WAS_PRICE,
+    detail: 'QR code delivered by email. No physical frame.',
+  },
+]
+
 // Friendly labels for the error summary at the top of the form.
 const FIELD_LABELS: Record<string, string> = {
   firstName: 'First name',
@@ -262,6 +279,14 @@ export default function OrderForm() {
     setFieldErrors((prev) => { const n = { ...prev }; delete n[key]; return n })
   }
 
+  function chooseProduct(digital: boolean) {
+    setIsDigital(digital)
+    // Address errors belong to the frame option only, so don't carry them over.
+    setFieldErrors((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([k]) => !/^(delivery|postal)/.test(k))),
+    )
+  }
+
   function validateAddress(addr: Address, prefix: string, errs: Record<string, string>) {
     if (!addr.line1.trim()) errs[`${prefix}Line1`] = 'Street address is required.'
     if (!addr.suburb.trim()) errs[`${prefix}Suburb`] = 'Suburb is required.'
@@ -427,6 +452,41 @@ export default function OrderForm() {
           : "We'll craft your personalised AR frame and dispatch it in 2-3 business days."}
       </p>
 
+      {/* Product choice - both options, with prices */}
+      <fieldset className="mt-8">
+        <legend className="mb-3 text-xs font-semibold uppercase tracking-widest text-gold-brand">
+          Choose your option
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {PRODUCTS.map((p) => {
+            const selected = isDigital === p.digital
+            return (
+              <label
+                key={p.name}
+                className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-5 transition focus-within:ring-2 focus-within:ring-gold-brand ${
+                  selected ? 'border-gold-brand bg-green-mid/70' : 'border-cream/20 bg-green-mid/30 hover:border-gold-brand/60'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="product"
+                  checked={selected}
+                  onChange={() => chooseProduct(p.digital)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-gold-brand"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-cream">{p.name}</span>
+                  <span className="mt-1.5 block text-sm">
+                    <SalePrice was={p.was} now={p.price} />
+                  </span>
+                  <span className="mt-1.5 block text-xs leading-relaxed text-cream/60">{p.detail}</span>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+
       {/* How it works - 3 simple steps */}
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {[
@@ -443,42 +503,6 @@ export default function OrderForm() {
           </div>
         ))}
       </div>
-
-      {/* Pricing banner */}
-      {isDigital ? (
-        <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-gold-brand/30 bg-green-mid/40 p-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">Digital AR Only</p>
-            <p className="mt-0.5 text-sm text-cream/80">
-              <SalePrice was={DIGITAL_WAS_PRICE} now={DIGITAL_PRICE} />
-            </p>
-          </div>
-          <div className="h-8 w-px bg-cream/15" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">Delivery</p>
-            <p className="mt-0.5 text-sm font-bold text-cream">QR by email - no physical frame</p>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-gold-brand/30 bg-green-mid/40 p-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">AR Photo Frame 6×8</p>
-            <p className="mt-0.5 text-sm text-cream/80">
-              <SalePrice was={FRAME_WAS_PRICE} now={FRAME_PRICE} />
-            </p>
-          </div>
-          <div className="h-8 w-px bg-cream/15" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">Delivery</p>
-            <p className="mt-0.5 text-sm font-bold text-cream">Included Australia-wide</p>
-          </div>
-          <div className="h-8 w-px bg-cream/15" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">Your memories</p>
-            <p className="mt-0.5 text-sm font-bold text-cream">Carefully handled</p>
-          </div>
-        </div>
-      )}
 
       {cancelled && (
         <div className="mt-6 rounded-2xl border border-gold-brand/30 bg-gold-brand/10 p-4 text-sm text-cream/80">

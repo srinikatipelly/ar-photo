@@ -506,7 +506,10 @@
     /** Start a video honouring soundPreference, with the autoplay-block fallback. */
     function playWithSound(v) {
       v.muted = soundPreference === 'off'
-      v.play().then(syncSoundIcon).catch(() => {
+      v.play().then(syncSoundIcon).catch((err) => {
+        // Only an autoplay block justifies muting. Losing the photo mid-load
+        // also rejects play() (AbortError), and that must leave sound on.
+        if (err && err.name !== 'NotAllowedError') return
         v.muted = true
         v.play().catch((e) => console.warn('[AR] Video play failed:', e))
         syncSoundIcon()
