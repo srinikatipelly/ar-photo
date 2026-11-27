@@ -47,9 +47,24 @@
   <!-- Early connection to the asset origin (R2) -->
   <link rel="preconnect" href="https://pub-4bff56c624244a6f948d870f253a8b4c.r2.dev" crossorigin>
 
+  <!-- Brand fonts, the same pair as the website, self-hosted like the engine. -->
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/cormorant-garamond-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+
   <style>
+    @font-face {
+      font-family: 'Montserrat'; font-style: normal; font-weight: 300 700; font-display: swap;
+      src: url('/fonts/montserrat-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400 700; font-display: swap;
+      src: url('/fonts/cormorant-garamond-italic-latin.woff2') format('woff2');
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { overflow: hidden; background: #0a0a0a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { overflow: hidden; background: #0a0a0a; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    /* Buttons don't inherit the page font by default. */
+    button { font-family: inherit; }
 
     /* ── Loading screen ───────────────────────────────────────────── */
     /* Minimal luxury loader: static brand mark on brand green, a quietly
@@ -111,17 +126,22 @@
     /* ── Start step: camera tip + the one tap that allows sound ──── */
     #start { display: none; flex-direction: column; align-items: center; }
     #start-tip {
-      margin-top: 30px; max-width: 300px; text-align: center; line-height: 1.5;
-      color: #f9e6c2; font-size: 17px;
+      margin-top: 24px; max-width: 260px; text-align: center; line-height: 1.3;
+      text-wrap: balance;   /* never strand "photo" on a line of its own */
+      font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic;
+      font-weight: 500; font-size: 21px; letter-spacing: 0.01em; color: #f9e6c2;
     }
     #start-btn {
-      margin-top: 28px; padding: 15px 38px; border: none; cursor: pointer;
-      border-radius: 999px; font-size: 16px; font-weight: 700;
+      margin-top: 22px; padding: 11px 28px; border: none; cursor: pointer;
+      border-radius: 999px; font-size: 13px; font-weight: 500; letter-spacing: 0.03em;
       background: linear-gradient(90deg, #d4af37, #f9e6c2); color: #0F3535;
-      box-shadow: 0 6px 24px rgba(212,175,55,0.28);
+      box-shadow: 0 4px 16px rgba(212,175,55,0.25);
     }
     #start-btn:active { transform: scale(0.96); }
-    #start-note { margin-top: 14px; color: rgba(249,230,194,0.6); font-size: 12px; }
+    #start-note {
+      margin-top: 12px; color: rgba(249,230,194,0.6);
+      font-size: 11px; font-weight: 300; letter-spacing: 0.03em;
+    }
 
     /* Respect users who ask the OS to minimise motion. */
     @media (prefers-reduced-motion: reduce) {
@@ -287,9 +307,9 @@
     <div id="progress-track"><div id="progress-fill"></div></div>
     <!-- Replaces the caption and progress line once assets are ready. -->
     <div id="start">
-      <p id="start-tip">Tip: hold your camera towards the photo frame</p>
+      <p id="start-tip">Hold your camera towards photo</p>
       <button id="start-btn">Tap to start</button>
-      <small id="start-note">🔊 Plays with sound</small>
+      <small id="start-note">Plays with sound</small>
     </div>
   </div>
 
@@ -308,7 +328,7 @@
     </svg>
   </button>
   <button id="watch-btn">✨ Play as video</button>
-  <div id="hint" style="display:none; opacity:0;">Hold your camera towards the photo frame</div>
+  <div id="hint" style="display:none; opacity:0;">Hold your camera towards photo</div>
 
   <div id="error">
     <div id="error-icon">⚠️</div>
