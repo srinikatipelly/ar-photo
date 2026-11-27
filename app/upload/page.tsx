@@ -15,9 +15,10 @@ const BSB            = process.env.NEXT_PUBLIC_BSB            ?? ''
 const ACCOUNT_NUMBER = process.env.NEXT_PUBLIC_ACCOUNT_NUMBER ?? ''
 
 // Pricing
-// $89 delivered. Delivery is included, so the frame price IS the total to
+// Sale: $69 delivered (was $89). Delivery is included, so the frame price IS the total to
 // transfer. Keep in step with FRAME_PRICE_CENTS in app/api/checkout/route.ts.
-const FRAME_PRICE    = 89.00
+const FRAME_PRICE    = 69.00
+const WAS_PRICE      = '89.00'
 const TOTAL          = FRAME_PRICE.toFixed(2)
 
 // ── Address ───────────────────────────────────────────────────────────────────
@@ -359,7 +360,10 @@ export default function UploadPage() {
             <div className="mt-3 space-y-1.5 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-zinc-600">AR Photo Frame 6×8</span>
-                <span className="font-medium text-zinc-900">$89.00</span>
+                <span className="font-medium text-zinc-900">
+                  <s className="mr-2 font-normal text-zinc-400">${WAS_PRICE}</s>
+                  ${TOTAL}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-600">Delivery (Australia)</span>
@@ -489,7 +493,9 @@ export default function UploadPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">Price</p>
             <p className="mt-0.5 text-sm text-zinc-700">
               AR Photo Frame 6×8 -{' '}
-              <span className="text-lg font-bold text-zinc-900">$89.00</span>
+              <s className="mr-1.5 text-zinc-400">${WAS_PRICE}</s>
+              <span className="text-lg font-bold text-zinc-900">${TOTAL}</span>
+              <span className="ml-2 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold uppercase text-white">Sale</span>
             </p>
           </div>
           <div className="h-8 w-px bg-amber-200 hidden sm:block" />

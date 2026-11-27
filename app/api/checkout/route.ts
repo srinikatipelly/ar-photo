@@ -26,10 +26,10 @@ export async function POST(req: NextRequest) {
     const isDigital = kind === 'digital'
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://localhost:3000'
-    // $89 delivered — delivery is bundled into the frame price, so there is no
+    // $69 sale price, delivered — delivery is bundled into the frame price, so there is no
     // separate shipping line. DELIVERY_PRICE_CENTS is deliberately no longer read;
     // leaving it set in the environment has no effect.
-    const framePrice = parseInt(process.env.FRAME_PRICE_CENTS ?? '8900', 10)
+    const framePrice = parseInt(process.env.FRAME_PRICE_CENTS ?? '6900', 10)
     const digitalPrice = parseInt(process.env.DIGITAL_PRICE_CENTS ?? '1900', 10)
 
     const lineItems = isDigital

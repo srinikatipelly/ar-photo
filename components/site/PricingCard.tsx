@@ -17,7 +17,14 @@ export function PricingCard({ tier }: { tier: PricingTier }) {
       <h3 className="font-display text-xl text-cream">{tier.name}</h3>
       <div className="mt-3 flex items-end gap-2">
         <span className="font-display text-4xl text-gold-brand">{tier.price}</span>
-        {tier.was && <span className="pb-1 text-sm text-cream/40 line-through">{tier.was}</span>}
+        {tier.was && (
+          <>
+            <s className="pb-1 text-lg text-cream/50">{tier.was}</s>
+            <span className="mb-1.5 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
+              Sale
+            </span>
+          </>
+        )}
       </div>
       <p className="mt-1 text-xs uppercase tracking-wide text-cream/50">{tier.unit}</p>
       <p className="mt-4 text-sm leading-relaxed text-cream/70">{tier.description}</p>

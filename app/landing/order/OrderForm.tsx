@@ -9,11 +9,25 @@ type Step = 'form' | 'compiling' | 'uploading' | 'error'
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024
 const MAX_VIDEO_SECONDS = 60
 
-// $89 delivered. Delivery is bundled into the frame price, so there is no
+// Sale: $69 delivered (was $89). Delivery is bundled into the frame price, so there is no
 // separate delivery figure or total to show — the price IS the total. Keep in
 // step with FRAME_PRICE_CENTS in app/api/checkout/route.ts.
-const FRAME_PRICE = 89.0
+const FRAME_PRICE = 69.0
+const FRAME_WAS_PRICE = 89.0
 const DIGITAL_PRICE = 19.0
+const DIGITAL_WAS_PRICE = 29.0
+
+function SalePrice({ was, now }: { was: number; now: number }) {
+  return (
+    <>
+      <s className="mr-2 text-cream/50">${was}</s>
+      <span className="text-lg font-bold text-cream">${now}</span>
+      <span className="ml-2 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
+        Sale
+      </span>
+    </>
+  )
+}
 
 // Friendly labels for the error summary at the top of the form.
 const FIELD_LABELS: Record<string, string> = {
@@ -436,7 +450,7 @@ export default function OrderForm() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">Digital AR Only</p>
             <p className="mt-0.5 text-sm text-cream/80">
-              <span className="text-lg font-bold text-cream">From ${DIGITAL_PRICE.toFixed(0)}</span>
+              <SalePrice was={DIGITAL_WAS_PRICE} now={DIGITAL_PRICE} />
             </p>
           </div>
           <div className="h-8 w-px bg-cream/15" />
@@ -450,7 +464,7 @@ export default function OrderForm() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gold-brand">AR Photo Frame 6×8</p>
             <p className="mt-0.5 text-sm text-cream/80">
-              <span className="text-lg font-bold text-cream">${FRAME_PRICE.toFixed(0)}</span>
+              <SalePrice was={FRAME_WAS_PRICE} now={FRAME_PRICE} />
             </p>
           </div>
           <div className="h-8 w-px bg-cream/15" />

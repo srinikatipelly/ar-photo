@@ -235,9 +235,9 @@ export const pricingTiers: PricingTier[] = [
   {
     key: 'frame',
     name: 'AR Photo Frame',
-    // $89 delivered. No `was` price: the old strikethrough was $79, which is now
-    // below the asking price, so showing it would read as a price rise.
-    price: '$89',
+    // Sale: $69 delivered, down from $89.
+    price: '$69',
+    was: '$89',
     unit: '6×8 frame, delivered',
     description: 'Our signature living memory - a premium framed photo that plays your video in AR.',
     features: [
@@ -254,7 +254,8 @@ export const pricingTiers: PricingTier[] = [
   {
     key: 'digital',
     name: 'Digital AR Only',
-    price: 'From $19',
+    price: '$19',
+    was: '$29',
     unit: 'QR delivered by email',
     description: 'Just the AR experience and QR code - print or place it on anything yourself.',
     features: [

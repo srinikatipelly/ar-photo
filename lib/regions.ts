@@ -77,8 +77,8 @@ export const REGIONS: Record<Region, RegionConfig> = {
     prices: {
       // Delivery is included in the price, so there is no separate shipping line
       // at checkout. See app/api/checkout/route.ts.
-      frame: { price: '$89' },
-      digital: { price: 'From $19' },
+      frame: { price: '$69', was: '$89' },
+      digital: { price: '$19', was: '$29' },
       realEstate: { price: 'Custom' },
     },
   },
