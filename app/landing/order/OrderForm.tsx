@@ -713,8 +713,8 @@ export default function OrderForm() {
               className="mt-0.5 h-4 w-4 shrink-0 rounded border-cream/30 accent-gold-brand"
             />
             <span className="text-sm leading-6">
-              I give permission for The Golden Frame to store my photo and video on secure servers until
-              I request their deletion.{' '}
+              I give permission for The Golden Frame to store my photo and video on secure servers as set out in the Terms,
+              or until I request their deletion.{' '}
               <a href="/terms#6" target="_blank" rel="noopener noreferrer" className="font-medium text-gold-brand underline">Learn more</a>
               <span className="ml-1 text-gold-brand">*</span>
             </span>

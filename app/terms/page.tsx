@@ -17,7 +17,7 @@ export default function TermsPage() {
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900">
           Terms &amp; Conditions and Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-zinc-400">Last updated: 15 June 2026</p>
+        <p className="mt-3 text-sm text-zinc-400">Last updated: 28 November 2026</p>
       </div>
 
       <div className="space-y-10 text-sm leading-7 text-zinc-600">
@@ -137,13 +137,13 @@ export default function TermsPage() {
             </li>
             <li>
               <strong>Consent to store:</strong> You give permission for The Golden Frame to retain your
-              uploaded photo and video on secure cloud storage until you request their deletion. Your files
-              will be retained as long as required to support your order, handle any warranty or support
-              claims, and comply with our legal obligations.
+              uploaded photo and video on secure cloud storage for the hosting period in Section 7, or
+              until you request their deletion. Records may be kept longer where required to handle any
+              warranty or support claims, or to comply with our legal obligations.
             </li>
           </ol>
           <p className="mt-2">
-            You may withdraw either consent at any time by contacting us (see Section 11). Withdrawing
+            You may withdraw either consent at any time by contacting us (see Section 16). Withdrawing
             consent after your order has been fulfilled will not affect the lawfulness of processing carried
             out prior to withdrawal.
           </p>
@@ -151,22 +151,42 @@ export default function TermsPage() {
 
         {/* 7 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">7. Data Retention and Deletion</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">7. Video Hosting Period</h2>
           <p>
-            We retain your personal information and uploaded files for as long as is necessary to fulfil
-            your order, resolve any disputes, and comply with our legal obligations. After this period,
-            data is securely deleted or de-identified.
+            The video linked to your AR product (frame, magnet or digital copy) is hosted for{' '}
+            <strong>3 years</strong> from the date of your order. After this period the video may no
+            longer play when the product is scanned.
           </p>
           <p className="mt-2">
-            You may request deletion of your uploaded files and personal information at any time by emailing
-            us (see Section 11). We will action deletion requests within <strong>30 days</strong>, except
-            where retention is required by law (for example, financial records under taxation law).
+            If you need your video for longer, or would like to replace it with a new video, please
+            contact us (see Section 16) at any time before the 3 years end. We can retain your current
+            video or replace it with a new one for a small charge, which we will confirm with you
+            before proceeding.
+          </p>
+          <p className="mt-2">
+            This hosting period applies to orders placed on or after 28 November 2026. You may still
+            ask us to delete your files at any time.
           </p>
         </section>
 
         {/* 8 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">8. Your Privacy Rights</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">8. Data Retention and Deletion</h2>
+          <p>
+            We retain your personal information and uploaded files for as long as is necessary to fulfil
+            your order, host your video for the period in Section 7, resolve any disputes, and comply
+            with our legal obligations. After this, data is securely deleted or de-identified.
+          </p>
+          <p className="mt-2">
+            You may request deletion of your uploaded files and personal information at any time by emailing
+            us (see Section 16). We will action deletion requests within <strong>30 days</strong>, except
+            where retention is required by law (for example, financial records under taxation law).
+          </p>
+        </section>
+
+        {/* 9 */}
+        <section>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">9. Your Privacy Rights</h2>
           <p>
             Under the <em>Privacy Act 1988</em> (Cth) and the Australian Privacy Principles, you have the
             right to:
@@ -184,7 +204,7 @@ export default function TermsPage() {
             </li>
           </ul>
           <p className="mt-2">
-            To exercise any of these rights, please contact us (see Section 11). We will respond within
+            To exercise any of these rights, please contact us (see Section 16). We will respond within
             30 days. If you are not satisfied with our response to a privacy complaint, you may escalate
             the complaint to the OAIC at{' '}
             <a
@@ -199,9 +219,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 9 */}
+        {/* 10 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">9. Content Ownership and Intellectual Property</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">10. Content Ownership and Intellectual Property</h2>
           <p>By uploading content to our platform, you warrant and represent that:</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>
@@ -233,9 +253,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 10 */}
+        {/* 11 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">10. Australian Consumer Law</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">11. Australian Consumer Law</h2>
           <p>
             Our services come with guarantees under the <em>Australian Consumer Law</em> (Schedule 2 to
             the <em>Competition and Consumer Act 2010</em> (Cth)) that cannot be excluded. These include
@@ -255,9 +275,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 11 */}
+        {/* 12 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">11. Limitation of Liability</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">12. Limitation of Liability</h2>
           <p>
             To the fullest extent permitted by law, The Golden Frame excludes all liability for any
             indirect, incidental, special, or consequential loss or damage arising from your use of our
@@ -270,9 +290,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 12 */}
+        {/* 13 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">12. Governing Law</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">13. Governing Law</h2>
           <p>
             These terms are governed by and construed in accordance with the laws of Australia and the
             state or territory in which The Golden Frame operates. Any dispute arising in connection with
@@ -280,9 +300,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 13 */}
+        {/* 14 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">13. Changes to These Terms</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">14. Changes to These Terms</h2>
           <p>
             We may update these Terms and Conditions and Privacy Policy from time to time to reflect
             changes in law, our services, or our business practices. We will notify you of material
@@ -295,9 +315,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 14 */}
+        {/* 15 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">14. Cookies and Website Data</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">15. Cookies and Website Data</h2>
           <p>
             Our website may use cookies and similar technologies to improve your browsing experience and
             understand how visitors use our site. Cookies do not identify you personally. You can
@@ -306,9 +326,9 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* 15 */}
+        {/* 16 */}
         <section>
-          <h2 className="mb-3 text-base font-semibold text-zinc-900">15. Contact Us and Privacy Complaints</h2>
+          <h2 className="mb-3 text-base font-semibold text-zinc-900">16. Contact Us and Privacy Complaints</h2>
           <div className="rounded-2xl border border-amber-100 bg-amber-50 p-5">
             <p className="font-semibold text-zinc-900">The Golden Frame</p>
             <p className="mt-1">ABN: 24 695 374 835</p>

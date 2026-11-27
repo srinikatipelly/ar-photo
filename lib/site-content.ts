@@ -97,7 +97,7 @@ export const services: Service[] = [
     name: 'Weddings',
     summary: 'AR photo frames that turn your wedding portrait into a living memory.',
     showTagline: true,
-    headline: 'Your wedding, alive forever',
+    headline: 'Your wedding, alive again',
     lead: 'Imagine your favourite wedding portrait on the wall - then scan it and watch your first dance, your vows, the laughter of the day play out in augmented reality. A keepsake that never stops giving.',
     features: [
       'Premium AR photo frame with your portrait',

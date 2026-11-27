@@ -656,8 +656,8 @@ export default function UploadPage() {
               className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-amber-500"
             />
             <span className="text-sm leading-6">
-              I give permission for The Golden Frame to store my photo and video on secure servers until
-              I request their deletion.{' '}
+              I give permission for The Golden Frame to store my photo and video on secure servers as set out in the Terms,
+              or until I request their deletion.{' '}
               <a href="/terms#6" target="_blank" rel="noopener noreferrer"
                 className="font-medium text-amber-600 underline hover:text-amber-700">
                 Learn more
