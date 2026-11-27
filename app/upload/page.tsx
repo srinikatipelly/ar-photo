@@ -420,7 +420,7 @@ export default function UploadPage() {
               <a href="mailto:hello@thegoldenframe.com.au" className="underline underline-offset-2 hover:text-zinc-600">
                 hello@thegoldenframe.com.au
               </a>
-              {' '}· +61 468 320 987
+              {' '}· 0427 649 892
             </p>
           </section>
 

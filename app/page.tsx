@@ -159,7 +159,7 @@ export default function Home() {
               <ul className="mt-4 space-y-3 text-sm">
                 <li className="flex items-start gap-2.5">
                   <span className="mt-0.5 text-amber-500">📞</span>
-                  <a href="tel:+61468320987" className="text-zinc-600 hover:text-amber-600">+61 468 320 987</a>
+                  <a href="tel:+61427649892" className="text-zinc-600 hover:text-amber-600">0427 649 892</a>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="mt-0.5 text-amber-500">✉️</span>

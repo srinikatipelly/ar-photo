@@ -340,8 +340,8 @@ export default function TermsPage() {
             </p>
             <p className="mt-1">
               Phone:{' '}
-              <a href="tel:+61468320987" className="text-amber-600 underline hover:text-amber-700">
-                +61 468 320 987
+              <a href="tel:+61427649892" className="text-amber-600 underline hover:text-amber-700">
+                0427 649 892
               </a>
             </p>
             <p className="mt-3 text-xs text-zinc-500">
