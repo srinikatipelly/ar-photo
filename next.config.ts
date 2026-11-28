@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/', destination: '/landing', permanent: true },
+      // All online orders are paid through Stripe, so the old bank-transfer
+      // order page forwards to the Stripe order page.
+      { source: '/upload', destination: '/landing/order', permanent: false },
+      // The partner programme is paused.
+      { source: '/landing/partners', destination: '/landing', permanent: false },
     ];
   },
   async headers() {

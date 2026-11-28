@@ -11,6 +11,9 @@ import { ACTIVE_REGIONS, REGIONS, REGION_COOKIE, type Region } from '@/lib/regio
 export function CountrySwitcher({ region }: { region: Region }) {
   const [pending, setPending] = useState(false)
 
+  // Nothing to choose between while only one region is live.
+  if (ACTIVE_REGIONS.length < 2) return null
+
   function choose(next: Region) {
     if (next === region) return
     document.cookie = `${REGION_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`

@@ -26,11 +26,11 @@ export const DEFAULT_REGION: Region = 'au'
 export const REGIONS_ORDER: Region[] = ['au', 'in', 'us']
 
 /**
- * Regions currently live to visitors. US is scaffolded but OFF for now (AU + India
- * only) - add 'us' here to switch it on everywhere: switcher, geo mapping, and
+ * Regions currently live to visitors. India and US are scaffolded but OFF for now -
+ * add 'in' or 'us' here to switch one on everywhere: switcher, geo mapping, and
  * cookie/header validation.
  */
-export const ACTIVE_REGIONS: Region[] = ['au', 'in']
+export const ACTIVE_REGIONS: Region[] = ['au']
 
 type RegionContact = {
   /** Local display phone, e.g. '0427 649 892'. Omit for WhatsApp-only regions. */

@@ -364,7 +364,7 @@ export default function TermsPage() {
 
       <div className="mt-12 flex justify-center">
         <a
-          href="/upload"
+          href="/landing/order"
           className="rounded-full bg-amber-400 px-7 py-3.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
         >
           Back to Order Form

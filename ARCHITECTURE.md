@@ -87,7 +87,7 @@ flowchart TB
    - **Generates the QR code** (see §5), uploads it to R2 as `qr/<frameId>.png`.
    - **Inserts the frame row** into Supabase (`status: active`, `payment_status: paid`, the R2 URLs, `qr_url`).
    - Sends **customer confirmation** + **admin order notification** emails via Resend.
-5. **Video transcode (background)** — A Trigger.dev task `transcode-video` ([trigger/transcode.ts](trigger/transcode.ts)) downloads the raw video, runs **FFmpeg** (H.264, 1080p, faststart, AAC) for broad device compatibility, uploads the result to R2, and flips `video_status → ready`. _(Triggered from the direct-create path in [app/api/frames/route.ts](app/api/frames/route.ts).)_
+5. **Video transcode (background)** — A Trigger.dev task `transcode-video` ([trigger/transcode.ts](trigger/transcode.ts)) downloads the raw video, runs **FFmpeg** (H.264, 1080p, faststart, AAC) for broad device compatibility, uploads the result to R2, and flips `video_status → ready`. _(Nothing triggers this task at present: the Stripe webhook does not queue it.)_
 
 ---
 

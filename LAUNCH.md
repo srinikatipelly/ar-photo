@@ -5,17 +5,16 @@ One Next.js app serves **both** domains from a single Vercel deployment:
 | Domain | Serves | Notes |
 |---|---|---|
 | `thegoldenframe.com.au` (+ `www`) | New premium site — apex `/` is rewritten to `/landing` by `proxy.ts` | Primary marketing + order flow |
-| `thegoldenframe.co` | MVP home `/` + `/upload` + `/ar` viewer + all APIs | Unchanged — `/upload` stays on **manual PayID** |
+| `thegoldenframe.co` | `/ar` viewer + all APIs | `/` and `/upload` redirect to the new site |
 
 > **Legend:** 🧑‍💻 = you (dashboard / DNS / deploy) · ✅ = already done in the repo.
 
 ---
 
 ## 0. Heads-up before you start
-- **One deploy updates both domains** from this repo. Payment is split by **page**, not host:
-  - `.co/upload` → **manual PayID** (MVP, unchanged) → POSTs `/api/frames`, shows bank details.
-  - `.com.au` `/landing/order` → **Stripe Checkout** → webhook creates the frame.
-  (So you can deploy freely — `.co` keeps PayID.)
+- **One deploy updates both domains** from this repo.
+- **All online orders are paid through Stripe:** `/landing/order` → **Stripe Checkout** → webhook
+  creates the frame. `/upload` on either domain redirects there; there is no PayID or bank transfer.
 - Keep all real secrets in Vercel env vars / `.env.local` only. `.env*` is gitignored ✅.
 
 ---
@@ -84,10 +83,10 @@ Cloudflare Routing can't send, so to reply from Gmail branded as `hello@thegolde
 4. Confirm via the link Gmail sends (arrives through the 3b forwarding).
 
 ## 4. Stripe (payments) 🧑‍💻
-> **Scope:** Stripe charges **AUD, card, Australia**. Self-serve checkout is offered to
-> Australian visitors only. **India** is a live market but orders go through **WhatsApp
-> concierge** — `/landing/order` branches on region and shows Indian visitors a WhatsApp CTA
-> instead of the form, so nobody is ever quoted ₹499 and then charged in AUD. US is off.
+> **Scope:** Stripe charges **AUD, card, Australia**. Only Australia is live.
+> **India** and the US are switched off in `ACTIVE_REGIONS` (`lib/regions.ts`). When India is on,
+> `/landing/order` shows Indian visitors a WhatsApp CTA instead of the form, so nobody is quoted
+> ₹499 and then charged in AUD.
 > Paddle was evaluated as a global merchant of record and rejected: it prohibits physical
 > goods, so it can't sell the frame. See `phase3-global-plan.md`.
 
@@ -135,8 +134,7 @@ Cloudflare Routing can't send, so to reply from Gmail branded as `hello@thegolde
 | `TRIGGER_SECRET_KEY` | **secret** | Trigger.dev |
 | `SETUP_TOKEN` | **secret** | only if using `/api/setup`; otherwise omit |
 
-> The `NEXT_PUBLIC_PAYID` / `BSB` / `ACCOUNT_*` vars are only used by the old manual-PayID
-> screen (now unreachable) — safe to omit.
+> The `NEXT_PUBLIC_PAYID` / `BSB` / `ACCOUNT_*` vars are no longer used — delete them.
 
 ## 7. DNS 🧑‍💻
 - `thegoldenframe.com.au` → Vercel (apex A/ALIAS per Vercel) ; `www` → CNAME to Vercel.

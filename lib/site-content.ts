@@ -16,7 +16,7 @@ export const brand = {
   instagramHandle: 'thegoldenframe.ar',
   facebook: 'https://www.facebook.com/profile.php?id=61590971710781',
   facebookHandle: 'The Golden Frame',
-  orderUrl: '/landing/order', // premium branded order page (MVP /upload stays on .co)
+  orderUrl: '/landing/order', // premium branded order page
 } as const
 
 // ── Top nav ───────────────────────────────────────────────────────────────────
@@ -28,7 +28,6 @@ export const navItems: NavItem[] = [
   { label: 'Demo', href: '/landing/demo' },
   { label: 'Pricing', href: '/landing/pricing' },
   { label: 'Testimonials', href: '/landing#testimonials' },
-  { label: 'Partners', href: '/landing/partners' },
   { label: 'Contact', href: '/landing/contact' },
 ]
 
@@ -217,7 +216,7 @@ export function getService(slug: string): Service | undefined {
 // AUD, delivery included.
 export const fridgeMagnets = {
   description:
-    'Your memories on the fridge, brought to life. Each magnet has its own photo and video - one QR code plays whichever magnet your camera sees.',
+    'Your memories on the fridge, brought to life. Our 1, 2 and 4 magnet options are 6.35 cm bigger square custom photo magnets, and the large option is 4×6. Every magnet has a QR code at the bottom. Each magnet has its own photo and video - one QR code plays whichever magnet your camera sees.',
   options: [
     { name: '1 AR fridge magnet', price: 25 },
     { name: '2 AR fridge magnets', price: 39 },
@@ -269,7 +268,7 @@ export const pricingTiers: PricingTier[] = [
     name: 'AR Fridge Magnets',
     price: 'From $25',
     unit: 'delivered Australia-wide',
-    description: 'Your memories on the fridge, each magnet playing its own video in AR.',
+    description: '6.35 cm square or large 4×6 photo magnets with a QR code at the bottom, each playing its own video in AR.',
     features: fridgeMagnets.options.map((o) => `${o.name} - $${o.price}`),
     cta: 'Choose your magnets',
     href: '/landing/order?kind=magnets',

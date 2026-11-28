@@ -8,7 +8,7 @@ export default function Home() {
           <img src="/logo.png" alt="The Golden Frame" className="h-10 w-auto" />
         </div>
         <a
-          href="/upload"
+          href="/landing/order"
           className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:bg-amber-300"
         >
           Order Now
@@ -28,7 +28,7 @@ export default function Home() {
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a
-            href="/upload"
+            href="/landing/order"
             className="rounded-full bg-amber-400 px-7 py-3.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
           >
             Create Your AR Experience →
@@ -119,7 +119,7 @@ export default function Home() {
           </h2>
           <p className="mt-4 text-zinc-400">Upload your photo and video and order your AR frame today.</p>
           <a
-            href="/upload"
+            href="/landing/order"
             className="mt-8 inline-block rounded-full bg-amber-400 px-8 py-4 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
           >
             Create Your AR Experience →
@@ -147,7 +147,7 @@ export default function Home() {
               <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Quick links</p>
               <ul className="mt-4 space-y-2.5 text-sm">
                 <li><a href="/" className="text-zinc-600 hover:text-amber-600">Home</a></li>
-                <li><a href="/upload" className="text-zinc-600 hover:text-amber-600">Order a frame</a></li>
+                <li><a href="/landing/order" className="text-zinc-600 hover:text-amber-600">Order a frame</a></li>
                 <li><a href="#how-it-works" className="text-zinc-600 hover:text-amber-600">How it works</a></li>
                 <li><a href="/terms" className="text-zinc-600 hover:text-amber-600">Terms &amp; Privacy</a></li>
               </ul>
@@ -166,13 +166,6 @@ export default function Home() {
                   <a href="mailto:hello@thegoldenframe.com.au" className="break-all text-zinc-600 hover:text-amber-600">
                     hello@thegoldenframe.com.au
                   </a>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 text-amber-500">💳</span>
-                  <div>
-                    <span className="font-medium text-zinc-700">PayID:</span>{' '}
-                    <span className="text-zinc-600">0468 320 987</span>
-                  </div>
                 </li>
               </ul>
             </div>
