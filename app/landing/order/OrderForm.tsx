@@ -1,15 +1,36 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { compileImageTarget } from '@/app/upload/compile'
+import { compileImageTarget, compileImageTargets } from '@/app/upload/compile'
 import { createBrowserSupabase } from '@/lib/supabase/client'
-import { FridgeMagnets } from '@/components/site/FridgeMagnets'
-import { fridgeMagnets } from '@/lib/site-content'
+import { fridgeMagnets, getMagnetOption, type MagnetKey } from '@/lib/site-content'
 
 type Step = 'form' | 'compiling' | 'uploading' | 'error'
 
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024
 const MAX_VIDEO_SECONDS = 60
+
+/** Returns a user-facing problem with this video, or null when it's fine. */
+function checkVideo(file: File): Promise<string | null> {
+  if (file.size > MAX_VIDEO_BYTES) return Promise.resolve('Video must be under 200 MB.')
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const vid = document.createElement('video')
+    vid.preload = 'metadata'
+    vid.onloadedmetadata = () => {
+      URL.revokeObjectURL(url)
+      resolve(vid.duration > MAX_VIDEO_SECONDS ? 'Video must be 1 minute or shorter.' : null)
+    }
+    vid.onerror = () => {
+      URL.revokeObjectURL(url)
+      resolve('That video could not be read. Please choose an MP4 or MOV.')
+    }
+    vid.src = url
+  })
+}
+
+type MagnetPair = { photo: File | null; video: File | null }
+const emptyPairs = (n: number): MagnetPair[] => Array.from({ length: n }, () => ({ photo: null, video: null }))
 
 // Sale: $69 delivered (was $89). Delivery is bundled into the frame price, so there is no
 // separate delivery figure or total to show — the price IS the total. Keep in
@@ -31,7 +52,9 @@ function SalePrice({ was, now }: { was: number; now: number }) {
   )
 }
 
-// 'magnets' is enquiry-only: it shows prices and hides the checkout form.
+// 'magnets' sells packs of 1, 2 or 4 magnets (or one large 4×6). Each magnet takes its own
+// photo + video, so the number of upload slots follows the pack. Prices live in
+// fridgeMagnets (lib/site-content.ts) and are re-applied server-side at checkout.
 type Product = 'frame' | 'digital' | 'magnets'
 
 const PRODUCTS: { key: Product; name: string; price: number; was?: number; detail: string }[] = [
@@ -53,7 +76,7 @@ const PRODUCTS: { key: Product; name: string; price: number; was?: number; detai
     key: 'magnets',
     name: 'AR Fridge Magnets',
     price: Math.min(...fridgeMagnets.options.map((o) => o.price)),
-    detail: 'Packs of 1, 2 or 4, or a large 4×6. Order by enquiry.',
+    detail: 'Packs of 1, 2 or 4, or a large 4×6. Each magnet gets its own photo + video. Delivery included.',
   },
 ]
 
@@ -204,6 +227,10 @@ export default function OrderForm() {
   const isDigital = product === 'digital'
   const isMagnets = product === 'magnets'
 
+  const [magnetKey, setMagnetKey] = useState<MagnetKey>(fridgeMagnets.options[0].key)
+  const magnetPack = getMagnetOption(magnetKey) ?? fridgeMagnets.options[0]
+  const [pairs, setPairs] = useState<MagnetPair[]>(() => emptyPairs(fridgeMagnets.options[0].count))
+
   const [delivery, setDelivery] = useState<Address>(emptyAddr())
   const [postalSameAsDelivery, setPostalSame] = useState(true)
   const [postal, setPostal] = useState<Address>(emptyAddr())
@@ -301,6 +328,32 @@ export default function OrderForm() {
     )
   }
 
+  function chooseMagnetPack(key: MagnetKey) {
+    const next = getMagnetOption(key)
+    if (!next) return
+    setMagnetKey(key)
+    // Resize the upload slots, keeping any files already chosen.
+    setPairs((prev) => emptyPairs(next.count).map((blank, i) => prev[i] ?? blank))
+    setFieldErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !/^magnet/.test(k))))
+  }
+
+  /** Returns false when the file was rejected, so the caller can clear the input. */
+  async function setPairFile(index: number, field: 'photo' | 'video', file: File | null): Promise<boolean> {
+    const errKey = `magnet${field === 'photo' ? 'Photo' : 'Video'}${index}`
+
+    if (field === 'video' && file) {
+      const problem = await checkVideo(file)
+      if (problem) {
+        setFieldErrors((e) => ({ ...e, [errKey]: problem }))
+        setPairs((prev) => prev.map((p, i) => (i === index ? { ...p, video: null } : p)))
+        return false
+      }
+    }
+    setFieldErrors((e) => { const n = { ...e }; delete n[errKey]; return n })
+    setPairs((prev) => prev.map((p, i) => (i === index ? { ...p, [field]: file } : p)))
+    return true
+  }
+
   function validateAddress(addr: Address, prefix: string, errs: Record<string, string>) {
     if (!addr.line1.trim()) errs[`${prefix}Line1`] = 'Street address is required.'
     if (!addr.suburb.trim()) errs[`${prefix}Suburb`] = 'Suburb is required.'
@@ -315,8 +368,15 @@ export default function OrderForm() {
     if (!lastName.trim()) errs.lastName = 'Last name is required.'
     if (!email.trim()) errs.email = 'Email address is required.'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Please enter a valid email address.'
-    if (!photo) errs.photo = 'Please upload a frame photo.'
-    if (!video) errs.video = fieldErrors.video ?? 'Please upload a video.'
+    if (isMagnets) {
+      pairs.forEach((p, i) => {
+        if (!p.photo) errs[`magnetPhoto${i}`] = `Magnet ${i + 1}: please add a photo.`
+        if (!p.video) errs[`magnetVideo${i}`] = fieldErrors[`magnetVideo${i}`] ?? `Magnet ${i + 1}: please add a video.`
+      })
+    } else {
+      if (!photo) errs.photo = 'Please upload a frame photo.'
+      if (!video) errs.video = fieldErrors.video ?? 'Please upload a video.'
+    }
     if (!isDigital) {
       validateAddress(delivery, 'delivery', errs)
       if (!postalSameAsDelivery) validateAddress(postal, 'postal', errs)
@@ -370,17 +430,55 @@ export default function OrderForm() {
     setFieldErrors({})
 
     try {
-      setProgress('Analysing your photo for AR tracking…')
-      const targetBuffer = await compileImageTarget(photo!)
-      const targetFile = new File([targetBuffer], 'target.mind', { type: 'application/octet-stream' })
+      // What the checkout call needs to know about the files; filled in per product.
+      let fileFields: Record<string, unknown>
 
-      setStep('uploading')
-      setProgress('Uploading your files…')
-      setUploadPct(0)
+      if (isMagnets) {
+        // One .mind target for every magnet's photo, in pair order (anchor i ↔ pair i),
+        // so a single QR plays whichever magnet the camera sees.
+        setProgress('Analysing your photos for AR tracking…')
+        const targetBuffer = await compileImageTargets(pairs.map((p) => p.photo!), (fraction) =>
+          setProgress(`Analysing your photos for AR tracking… ${Math.round(fraction * 100)}%`),
+        )
+        const targetFile = new File([targetBuffer], 'album.mind', { type: 'application/octet-stream' })
 
-      const photoKey = await uploadToR2WithProgress(photo!, 'photo', 0, 33)
-      const videoKey = await uploadToR2WithProgress(video!, 'video', 33, 66)
-      const targetKey = await uploadToR2WithProgress(targetFile, 'target', 66, 95)
+        setStep('uploading')
+        setProgress('Uploading your files…')
+        setUploadPct(0)
+
+        // Split the 0-95% progress bar evenly across every file (2 per magnet + the target).
+        const totalFiles = pairs.length * 2 + 1
+        let uploaded = 0
+        const nextFile = async (file: File, type: string) => {
+          const start = Math.round((uploaded / totalFiles) * 95)
+          const end = Math.round(((uploaded + 1) / totalFiles) * 95)
+          const key = await uploadToR2WithProgress(file, type, start, end)
+          uploaded += 1
+          return key
+        }
+
+        const items: { photoKey: string; videoKey: string }[] = []
+        for (const p of pairs) {
+          const photoKey = await nextFile(p.photo!, 'photo')
+          const videoKey = await nextFile(p.video!, 'video')
+          items.push({ photoKey, videoKey })
+        }
+        const targetKey = await nextFile(targetFile, 'target')
+        fileFields = { items, targetKey, magnetOption: magnetKey }
+      } else {
+        setProgress('Analysing your photo for AR tracking…')
+        const targetBuffer = await compileImageTarget(photo!)
+        const targetFile = new File([targetBuffer], 'target.mind', { type: 'application/octet-stream' })
+
+        setStep('uploading')
+        setProgress('Uploading your files…')
+        setUploadPct(0)
+
+        const photoKey = await uploadToR2WithProgress(photo!, 'photo', 0, 33)
+        const videoKey = await uploadToR2WithProgress(video!, 'video', 33, 66)
+        const targetKey = await uploadToR2WithProgress(targetFile, 'target', 66, 95)
+        fileFields = { photoKey, videoKey, targetKey }
+      }
 
       setUploadPct(98)
       setProgress('Redirecting to secure checkout…')
@@ -395,11 +493,11 @@ export default function OrderForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          photoKey, videoKey, targetKey,
+          ...fileFields,
           customerEmail: email, customerName,
           mobile: mobile.trim(),
           deliveryAddress, postalAddress,
-          kind: isDigital ? 'digital' : 'frame',
+          kind: isMagnets ? 'magnets' : isDigital ? 'digital' : 'frame',
         }),
       })
       if (!res.ok) {
@@ -449,11 +547,15 @@ export default function OrderForm() {
 
   const errorList = Object.keys(fieldErrors)
     .filter((k) => fieldErrors[k])
-    .map((k) => FIELD_LABELS[k] ?? fieldErrors[k])
+    .map((k) => {
+      const m = k.match(/^magnet(Photo|Video)(\d+)$/)
+      if (m) return `Magnet ${Number(m[2]) + 1} ${m[1].toLowerCase()}`
+      return FIELD_LABELS[k] ?? fieldErrors[k]
+    })
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-14 sm:px-10">
-      <span className="eyebrow">{isDigital ? 'Digital AR Only' : 'Order'}</span>
+      <span className="eyebrow">{isDigital ? 'Digital AR Only' : isMagnets ? 'AR Magnets' : 'Order'}</span>
       <h1 className="mt-3 font-display text-4xl text-cream sm:text-5xl">
         {isMagnets ? 'AR Fridge Magnets' : 'AR Personalised Frames'}
       </h1>
@@ -464,7 +566,7 @@ export default function OrderForm() {
         Scan the QR code and watch your still photo transform into a moving video memory - relived,
         every single time.{' '}
         {isMagnets
-          ? 'Choose a magnet option below and send us an enquiry - we’ll take it from there.'
+          ? 'Choose your pack, add a photo and a video for each magnet, and pay securely online. We’ll make your magnets and dispatch them in 2-3 business days.'
           : isDigital
             ? 'This is a Digital AR Only order - no physical frame is sent. Within 1-2 business days we’ll email your photo with the QR code attached, ready to print and frame yourself.'
             : "We'll craft your personalised AR frame and dispatch it in 2-3 business days."}
@@ -509,7 +611,45 @@ export default function OrderForm() {
         </div>
       </fieldset>
 
-      {isMagnets && <FridgeMagnets className="mt-4" />}
+      {/* Magnet pack - the price depends on how many photo + video pairs you send */}
+      {isMagnets && (
+        <fieldset className="mt-6 rounded-3xl border border-cream/15 bg-green-mid/30 p-6 sm:p-8">
+          <legend className="px-2 text-xs font-semibold uppercase tracking-widest text-gold-brand">
+            Choose your magnets
+          </legend>
+          <p className="text-sm leading-relaxed text-cream/70">{fridgeMagnets.description}</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {fridgeMagnets.options.map((o) => {
+              const selected = magnetKey === o.key
+              return (
+                <label
+                  key={o.key}
+                  className={`flex cursor-pointer items-center gap-4 rounded-2xl border px-5 py-4 transition focus-within:ring-2 focus-within:ring-gold-brand ${
+                    selected ? 'border-gold-brand bg-green-deep/70' : 'border-cream/20 bg-green-deep/40 hover:border-gold-brand/60'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="magnetPack"
+                    checked={selected}
+                    onChange={() => chooseMagnetPack(o.key)}
+                    className="h-4 w-4 shrink-0 accent-gold-brand"
+                  />
+                  <span className="flex-1">
+                    <span className="block text-sm font-semibold text-cream">{o.name}</span>
+                    <span className="mt-0.5 block text-xs text-cream/60">
+                      {o.count === 1 ? '1 photo + 1 video' : `${o.count} photos + ${o.count} videos`}
+                      {o.count > 1 && ` · $${(o.price / o.count).toFixed(2).replace(/\.00$/, '')} per magnet`}
+                    </span>
+                  </span>
+                  <span className="font-display text-3xl text-gold-brand">${o.price}</span>
+                </label>
+              )
+            })}
+          </div>
+          <p className="mt-4 text-xs text-cream/50">Delivery included Australia-wide. Price is per pack, not per upload.</p>
+        </fieldset>
+      )}
 
       {/* How it works - 3 simple steps */}
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -528,9 +668,8 @@ export default function OrderForm() {
         ))}
       </div>
 
-      {/* Checkout. Hidden rather than removed for magnets: the file inputs get their
-          change listeners once, on mount, and must stay in the page. */}
-      <div hidden={isMagnets}>
+      {/* Checkout */}
+      <div>
       {cancelled && (
         <div className="mt-6 rounded-2xl border border-gold-brand/30 bg-gold-brand/10 p-4 text-sm text-cream/80">
           Your payment was cancelled and you have not been charged. Your details are below - complete
@@ -609,7 +748,9 @@ export default function OrderForm() {
 
         <div className="my-6 border-t border-cream/10" />
 
-        {/* Files */}
+        {/* Files. The single-frame inputs are hidden, not removed, for magnets: they get
+            their change listeners once, on mount, and must stay in the page. */}
+        <div hidden={isMagnets}>
         <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gold-brand">Your photo &amp; video</h2>
         <div>
           <p className="text-sm font-medium text-cream/80">Frame photo <span className="text-gold-brand">*</span></p>
@@ -634,6 +775,73 @@ export default function OrderForm() {
           </label>
           {fieldErrors.video && <p className="mt-1 text-xs text-red-300">{fieldErrors.video}</p>}
         </div>
+        </div>
+
+        {/* AR magnets: one photo + video per magnet in the chosen pack */}
+        {isMagnets && (
+          <div>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-gold-brand">
+              Photos &amp; videos for your magnets
+            </h2>
+            <p className="mb-4 text-xs text-cream/40">
+              {magnetPack.name}: add {magnetPack.count === 1 ? 'one photo and one video' : `a photo and a video for each of the ${magnetPack.count} magnets`}.
+              Photos: JPEG, PNG or WebP - square photos suit the small magnets (we print them 6.35 cm square).
+              Videos: MP4 or MOV · max 1 minute · max 200 MB each.
+            </p>
+            <div className="space-y-4">
+              {pairs.map((p, i) => {
+                const pErr = fieldErrors[`magnetPhoto${i}`]
+                const vErr = fieldErrors[`magnetVideo${i}`]
+                const slot = (hasErr: boolean) =>
+                  `mt-2 flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-4 text-center transition hover:bg-green-deep/40 ${
+                    hasErr ? 'border-red-400/60 bg-red-500/10' : 'border-cream/20'
+                  }`
+                return (
+                  <div key={i} className="rounded-2xl border border-cream/15 bg-green-deep/30 p-4">
+                    <p className="text-sm font-semibold text-cream">
+                      {magnetPack.count === 1 ? 'Your magnet' : `Magnet ${i + 1} of ${magnetPack.count}`}
+                    </p>
+                    <div className="mt-1 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={slot(!!pErr)}>
+                          <span className="text-2xl" aria-hidden="true">{p.photo ? '🖼️' : '📷'}</span>
+                          <span className="break-all text-sm font-medium text-cream/80">{p.photo ? p.photo.name : 'Choose photo'}</span>
+                          {p.photo && <span className="text-xs text-cream/40">{(p.photo.size / 1024 / 1024).toFixed(1)} MB</span>}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            onChange={(e) => setPairFile(i, 'photo', e.target.files?.[0] ?? null)}
+                          />
+                        </label>
+                        {pErr && <p className="mt-1 text-xs text-red-300">{pErr}</p>}
+                      </div>
+                      <div>
+                        <label className={slot(!!vErr)}>
+                          <span className="text-2xl" aria-hidden="true">{p.video ? '🎬' : '🎥'}</span>
+                          <span className="break-all text-sm font-medium text-cream/80">{p.video ? p.video.name : 'Choose video'}</span>
+                          {p.video && <span className="text-xs text-cream/40">{(p.video.size / 1024 / 1024).toFixed(1)} MB</span>}
+                          <input
+                            type="file"
+                            accept="video/mp4,video/quicktime"
+                            className="sr-only"
+                            onChange={(e) => {
+                              const input = e.currentTarget
+                              setPairFile(i, 'video', input.files?.[0] ?? null).then((ok) => {
+                                if (!ok) input.value = ''
+                              })
+                            }}
+                          />
+                        </label>
+                        {vErr && <p className="mt-1 text-xs text-red-300">{vErr}</p>}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {isDigital ? (
           <>
@@ -653,7 +861,7 @@ export default function OrderForm() {
 
             {/* Delivery address */}
             <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-gold-brand">Delivery address</h2>
-            <p className="mb-4 text-xs text-cream/40">Where should we send your frame? Physical address only - no PO Boxes.</p>
+            <p className="mb-4 text-xs text-cream/40">Where should we send your {isMagnets ? 'magnets' : 'frame'}? Physical address only - no PO Boxes.</p>
             <AddressBlock values={delivery} prefix="delivery" errors={fieldErrors} onChange={onDeliveryChange} />
 
             <div className="my-6 border-t border-cream/10" />
@@ -695,7 +903,7 @@ export default function OrderForm() {
             />
             <span className="text-sm leading-6">
               I consent to The Golden Frame collecting and processing my uploaded photo and video to
-              create my personalised AR frame.{' '}
+              create my personalised AR {isMagnets ? 'magnets' : 'frame'}.{' '}
               <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-gold-brand underline">See Terms &amp; Privacy</a>
               <span className="ml-1 text-gold-brand">*</span>
             </span>
@@ -726,7 +934,7 @@ export default function OrderForm() {
           onClick={handleSubmit}
           className="mt-6 w-full rounded-full bg-gold-brand px-5 py-3.5 text-sm font-bold text-green-deep transition hover:bg-cream"
         >
-          Continue to secure payment →
+          Continue to secure payment{isMagnets ? ` - $${magnetPack.price}` : ''} →
         </button>
         <p className="mt-3 text-center text-xs text-cream/40">🔒 Payment is processed securely by Stripe.</p>
       </section>

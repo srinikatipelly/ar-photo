@@ -4,11 +4,12 @@ import { stripe } from '@/lib/stripe'
 // Look up the Stripe Checkout session to tell a physical-frame order apart from
 // a Digital AR Only order, so the confirmation copy matches what the customer
 // actually bought (no "QR emailed" wording for physical frames).
-async function getOrderKind(sessionId?: string): Promise<'digital' | 'frame'> {
+async function getOrderKind(sessionId?: string): Promise<'digital' | 'frame' | 'magnets'> {
   if (!sessionId) return 'frame'
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId)
-    return session.metadata?.kind === 'digital' ? 'digital' : 'frame'
+    const kind = session.metadata?.kind
+    return kind === 'digital' || kind === 'magnets' ? kind : 'frame'
   } catch {
     return 'frame'
   }
@@ -22,12 +23,38 @@ export default async function OrderSuccessPage({
   const { session_id } = await searchParams
   const kind = await getOrderKind(session_id)
   const isDigital = kind === 'digital'
+  const isMagnets = kind === 'magnets'
 
-  const intro = isDigital
+  const intro = isMagnets
+    ? 'Thank you for your order. We’ll make your custom AR fridge magnets and send them on their way - each magnet has a QR code at the bottom, ready to scan.'
+    : isDigital
     ? 'Thank you for your order. This is a Digital AR Only order - no physical frame will be sent. Within 1-2 business days we’ll email your photo with the QR code attached, ready for you to print and frame yourself.'
     : 'Thank you for your order. We’ll handcraft your personalised AR photo frame and send it on its way - the QR code comes printed on the frame, ready to scan.'
 
-  const steps = isDigital
+  const steps = isMagnets
+    ? [
+        {
+          label: 'Right now',
+          body: 'Your order confirmation has been sent to your email. Keep it for your records.',
+          icon: '✉️',
+        },
+        {
+          label: '1-2 business days',
+          body: 'Our team prints and makes your magnets using your uploaded photos.',
+          icon: '🧲',
+        },
+        {
+          label: '2-3 business days',
+          body: "Your magnets are carefully packaged and dispatched. You'll receive a shipping confirmation email.",
+          icon: '📦',
+        },
+        {
+          label: 'When they arrive',
+          body: 'Stick them on the fridge, scan the QR code at the bottom of any magnet, and watch its video come alive!',
+          icon: '✨',
+        },
+      ]
+    : isDigital
     ? [
         {
           label: 'Within 1-2 business days',

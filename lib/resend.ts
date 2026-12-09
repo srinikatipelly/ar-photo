@@ -10,17 +10,30 @@ const appUrl    = () => process.env.NEXT_PUBLIC_APP_URL ?? 'https://thegoldenfra
 
 // ── Customer: order confirmation (no QR) ────────────────────────────────────
 export async function sendCustomerConfirmationEmail({
-  to, name, frameId, isDigital = false,
-}: { to: string; name: string; frameId: string; isDigital?: boolean }) {
+  to, name, frameId, isDigital = false, magnets,
+}: { to: string; name: string; frameId: string; isDigital?: boolean; magnets?: { packName: string } }) {
   if (!resend) return
 
   const shortOrder = frameId.slice(-8).toUpperCase()
 
-  const introLine = isDigital
+  const introLine = magnets
+    ? `Hi ${name || 'there'}, thank you for your order of ${magnets.packName}. Our team will make your custom AR magnets and have them on their way to you within 2-3 business days.`
+    : isDigital
     ? `Hi ${name || 'there'}, thank you for your order. This is a Digital AR Only order - no physical frame will be sent. Within 1-2 business days we’ll email your photo with the QR code attached, ready for you to print and frame yourself.`
     : `Hi ${name || 'there'}, thank you for your order. Our team will handcraft your personalised AR photo frame and have it on its way to you within 2-3 business days.`
 
-  const nextStepsRows = isDigital
+  const nextStepsRows = magnets
+    ? `
+              <p style="margin:0 0 8px;font-size:13px;color:#52525b;">
+                <strong style="color:#18181b;">1-2 business days</strong> - We print and make your magnets
+              </p>
+              <p style="margin:0 0 8px;font-size:13px;color:#52525b;">
+                <strong style="color:#18181b;">2-3 business days</strong> - Your magnets are carefully packaged and shipped
+              </p>
+              <p style="margin:0;font-size:13px;color:#52525b;">
+                <strong style="color:#18181b;">When they arrive</strong> - Scan the QR code at the bottom of any magnet with your phone camera and watch that magnet's video come alive!
+              </p>`
+    : isDigital
     ? `
               <p style="margin:0 0 8px;font-size:13px;color:#52525b;">
                 <strong style="color:#18181b;">Within 1-2 business days</strong> - We email your photo with the QR code attached, ready to print
@@ -106,7 +119,7 @@ export async function sendCustomerConfirmationEmail({
 // ── Admin: new order notification with QR ────────────────────────────────────
 export async function sendAdminOrderNotification({
   frameId, customerName, customerEmail, mobile, deliveryAddress, photoUrl, videoUrl, qrDataUrl,
-  isDigital = false,
+  isDigital = false, magnets,
 }: {
   frameId: string
   customerName: string
@@ -117,6 +130,8 @@ export async function sendAdminOrderNotification({
   videoUrl: string
   qrDataUrl: string
   isDigital?: boolean
+  /** AR fridge magnets: every pair's files, in magnet order (one QR covers them all). */
+  magnets?: { packName: string; items: { photoUrl: string; videoUrl: string }[] }
 }) {
   const adminEmail = process.env.ADMIN_EMAIL
   if (!resend || !adminEmail) return
@@ -124,12 +139,34 @@ export async function sendAdminOrderNotification({
   const base64Data = qrDataUrl.replace(/^data:image\/png;base64,/, '')
   const buffer     = Buffer.from(base64Data, 'base64')
   const shortOrder = frameId.slice(-8).toUpperCase()
-  const orderType  = isDigital ? 'DIGITAL AR ONLY (no frame to ship)' : 'AR Photo Frame (ship physical frame)'
+  const orderType  = magnets
+    ? `AR FRIDGE MAGNETS - ${magnets.packName} (ship physical magnets)`
+    : isDigital ? 'DIGITAL AR ONLY (no frame to ship)' : 'AR Photo Frame (ship physical frame)'
+  const filesRows = magnets
+    ? magnets.items
+        .map(
+          (it, i) => `
+              <p style="margin:0 0 8px;font-size:13px;color:#1e40af;">
+                <strong style="color:#18181b;">Magnet ${i + 1}:</strong>&nbsp;
+                <a href="${it.photoUrl}" style="color:#1d4ed8;word-break:break-all;">photo</a> &middot;
+                <a href="${it.videoUrl}" style="color:#1d4ed8;word-break:break-all;">video</a>
+              </p>`,
+        )
+        .join('')
+    : `
+              <p style="margin:0 0 8px;font-size:13px;color:#1e40af;">
+                <strong style="color:#18181b;">Photo:</strong>&nbsp;
+                <a href="${photoUrl}" style="color:#1d4ed8;word-break:break-all;">${photoUrl}</a>
+              </p>
+              <p style="margin:0;font-size:13px;color:#1e40af;">
+                <strong style="color:#18181b;">Video:</strong>&nbsp;
+                <a href="${videoUrl}" style="color:#1d4ed8;word-break:break-all;">${videoUrl}</a>
+              </p>`
 
   const { error } = await resend.emails.send({
     from: `${fromName()} <${fromEmail()}>`,
     to: adminEmail,
-    subject: `New ${isDigital ? 'DIGITAL' : 'frame'} order #${shortOrder} - ${customerName || customerEmail}`,
+    subject: `New ${magnets ? 'MAGNETS' : isDigital ? 'DIGITAL' : 'frame'} order #${shortOrder} - ${customerName || customerEmail}`,
     html: `
 <!DOCTYPE html>
 <html lang="en">
@@ -168,20 +205,12 @@ export async function sendAdminOrderNotification({
           <!-- Files -->
           <table width="100%" cellpadding="0" cellspacing="0" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:20px 24px;margin:0 0 24px;">
             <tr><td>
-              <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#18181b;">Customer files</p>
-              <p style="margin:0 0 8px;font-size:13px;color:#1e40af;">
-                <strong style="color:#18181b;">Photo:</strong>&nbsp;
-                <a href="${photoUrl}" style="color:#1d4ed8;word-break:break-all;">${photoUrl}</a>
-              </p>
-              <p style="margin:0;font-size:13px;color:#1e40af;">
-                <strong style="color:#18181b;">Video:</strong>&nbsp;
-                <a href="${videoUrl}" style="color:#1d4ed8;word-break:break-all;">${videoUrl}</a>
-              </p>
+              <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#18181b;">Customer files</p>${filesRows}
             </td></tr>
           </table>
 
           <!-- QR code -->
-          <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#18181b;">QR Code - print and stick to the back of the frame</p>
+          <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#18181b;">${magnets ? 'QR Code - print at the bottom of every magnet (one QR plays whichever magnet is scanned)' : 'QR Code - print and stick to the back of the frame'}</p>
           <div style="text-align:center;margin:0 0 24px;">
             <img src="cid:qrcode" alt="QR Code"
               style="width:200px;height:200px;border-radius:12px;border:1px solid #e4e4e7;" />
@@ -201,11 +230,12 @@ export async function sendAdminOrderNotification({
   </table>
 </body>
 </html>`,
-    attachments: [
-      // inlineContentId makes the QR render inline via <img src="cid:qrcode">
-      // (above), and it's still downloadable as an attachment.
-      { filename: `qr-${frameId}.png`, content: buffer, inlineContentId: 'qrcode' },
-    ],
+    // inlineContentId makes the QR render inline via <img src="cid:qrcode">
+    // (above), and it's still downloadable as an attachment. Album QR generation
+    // can fail non-fatally (qrDataUrl ''), so don't attach an empty file then.
+    attachments: buffer.length
+      ? [{ filename: `qr-${frameId}.png`, content: buffer, inlineContentId: 'qrcode' }]
+      : [],
   })
 
   if (error) throw new Error(`Resend admin email failed: ${error.name} - ${error.message}`)

@@ -23,6 +23,8 @@ export type CreateAlbumInput = {
   partnerId?: string | null
   /** 'manual' | 'drive' | 'zip' | null */
   source?: string | null
+  /** Set for paid storefront orders (AR magnets), so the album shows up as a paid sale. */
+  payment?: { stripeSessionId: string; pricePaid: number }
 }
 
 export type CreateAlbumResult = { frameId: string; arUrl: string; qrDataUrl: string; count: number }
@@ -30,7 +32,7 @@ export type CreateAlbumResult = { frameId: string; arUrl: string; qrDataUrl: str
 export class AlbumValidationError extends Error {}
 
 export async function createAlbum(input: CreateAlbumInput): Promise<CreateAlbumResult> {
-  const { items, targetKey, origin, customerName, customerEmail, partnerId, source } = input
+  const { items, targetKey, origin, customerName, customerEmail, partnerId, source, payment } = input
 
   if (!Array.isArray(items) || items.length === 0) {
     throw new AlbumValidationError('items must be a non-empty array.')
@@ -73,6 +75,13 @@ export async function createAlbum(input: CreateAlbumInput): Promise<CreateAlbumR
     video_status: 'processing',
     scan_count: 0,
     created_at: new Date().toISOString(),
+    ...(payment
+      ? {
+          payment_status: 'paid',
+          stripe_session_id: payment.stripeSessionId,
+          price_paid: payment.pricePaid,
+        }
+      : {}),
   }
 
   const { error } = await supabaseAdmin.from('frames').insert(frame)

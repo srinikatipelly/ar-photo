@@ -212,17 +212,25 @@ export function getService(slug: string): Service | undefined {
 }
 
 // ── Pricing ─────────────────────────────────────────────────────────────────--
-// Fridge magnets are enquiry-only for now, so checkout does not use these prices.
-// AUD, delivery included.
+// AUD, delivery included. This is the single source of truth for magnet pricing:
+// the order form shows these and /api/checkout charges them (it looks the pack up
+// by `key` and never trusts a price from the browser). `count` is how many
+// photo + video pairs the customer uploads for that pack.
+export type MagnetKey = '1' | '2' | '4' | 'large'
+
 export const fridgeMagnets = {
   description:
     'Your memories on the fridge, brought to life. Our 1, 2 and 4 magnet options are 6.35 cm bigger square custom photo magnets, and the large option is 4×6. Every magnet has a QR code at the bottom. Each magnet has its own photo and video - one QR code plays whichever magnet your camera sees.',
   options: [
-    { name: '1 AR fridge magnet', price: 25 },
-    { name: '2 AR fridge magnets', price: 39 },
-    { name: '4 AR fridge magnets', price: 49 },
-    { name: '1 large 4×6 AR photo magnet', price: 39 },
-  ],
+    { key: '1', name: '1 AR fridge magnet', price: 25, count: 1 },
+    { key: '2', name: '2 AR fridge magnets', price: 39, count: 2 },
+    { key: '4', name: '4 AR fridge magnets', price: 49, count: 4 },
+    { key: 'large', name: '1 large 4×6 AR photo magnet', price: 39, count: 1 },
+  ] as { key: MagnetKey; name: string; price: number; count: number }[],
+}
+
+export function getMagnetOption(key: unknown) {
+  return fridgeMagnets.options.find((o) => o.key === key)
 }
 
 /** Stable identifier per tier - used to look up region price overrides in lib/regions.ts. */
