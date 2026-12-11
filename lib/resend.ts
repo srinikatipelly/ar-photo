@@ -10,8 +10,8 @@ const appUrl    = () => process.env.NEXT_PUBLIC_APP_URL ?? 'https://thegoldenfra
 
 // ── Customer: order confirmation (no QR) ────────────────────────────────────
 export async function sendCustomerConfirmationEmail({
-  to, name, frameId, isDigital = false, magnets,
-}: { to: string; name: string; frameId: string; isDigital?: boolean; magnets?: { packName: string } }) {
+  to, name, frameId, isDigital = false, magnets, needsVideo = false,
+}: { to: string; name: string; frameId: string; isDigital?: boolean; magnets?: { packName: string }; needsVideo?: boolean }) {
   if (!resend) return
 
   const shortOrder = frameId.slice(-8).toUpperCase()
@@ -79,6 +79,7 @@ export async function sendCustomerConfirmationEmail({
           <p style="margin:0 0 24px;font-size:16px;color:#71717a;line-height:1.6;">
             ${introLine}
           </p>
+          ${needsVideo ? `<p style="margin:0 0 24px;font-size:14px;color:#52525b;line-height:1.6;">You didn’t add a video, so we’ll make one from your photos, free. To send us more photos, or your own video, just reply to this email.</p>` : ''}
 
           <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e4e4e7;border-radius:12px;padding:20px 24px;margin:0 0 24px;">
             <tr><td>
@@ -149,7 +150,7 @@ export async function sendAdminOrderNotification({
               <p style="margin:0 0 8px;font-size:13px;color:#1e40af;">
                 <strong style="color:#18181b;">Magnet ${i + 1}:</strong>&nbsp;
                 <a href="${it.photoUrl}" style="color:#1d4ed8;word-break:break-all;">photo</a> &middot;
-                <a href="${it.videoUrl}" style="color:#1d4ed8;word-break:break-all;">video</a>
+                ${it.videoUrl ? `<a href="${it.videoUrl}" style="color:#1d4ed8;word-break:break-all;">video</a>` : '<strong style="color:#b91c1c;">NO VIDEO - make one</strong>'}
               </p>`,
         )
         .join('')
@@ -160,7 +161,7 @@ export async function sendAdminOrderNotification({
               </p>
               <p style="margin:0;font-size:13px;color:#1e40af;">
                 <strong style="color:#18181b;">Video:</strong>&nbsp;
-                <a href="${videoUrl}" style="color:#1d4ed8;word-break:break-all;">${videoUrl}</a>
+                ${videoUrl ? `<a href="${videoUrl}" style="color:#1d4ed8;word-break:break-all;">${videoUrl}</a>` : '<strong style="color:#b91c1c;">NO VIDEO - make one from the photo, then run scripts/attach-video.ts</strong>'}
               </p>`
 
   const { error } = await resend.emails.send({
