@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
 
   const missing = isMagnets
     ? !targetKey || !customerEmail || !magnetPack || !magnetItems
-    : !photoKey || !targetKey || !customerEmail
+    : !photoKey || !videoKey || !targetKey || !customerEmail
   if (missing) {
     console.error('Missing metadata on checkout session', session.id)
     return NextResponse.json({ error: 'Missing metadata' }, { status: 400 })
@@ -92,7 +92,6 @@ export async function POST(req: NextRequest) {
           customerName: customerName ?? '',
           customerEmail: customerEmail!,
           source: 'magnets',
-          allowMissingVideo: true,
           payment: { stripeSessionId: session.id, pricePaid: session.amount_total ?? 0 },
         })
       } catch (err) {
@@ -110,7 +109,6 @@ export async function POST(req: NextRequest) {
           name: customerName ?? '',
           frameId: album.frameId,
           magnets: { packName: magnetPack.name },
-          needsVideo: magnetItems.some((i) => !i.videoKey),
         }),
         sendAdminOrderNotification({
           frameId: album.frameId,
@@ -119,13 +117,13 @@ export async function POST(req: NextRequest) {
           mobile: mobile ?? '',
           deliveryAddress: deliveryAddress ?? '',
           photoUrl: getPublicUrl(magnetItems[0].photoKey),
-          videoUrl: magnetItems[0].videoKey ? getPublicUrl(magnetItems[0].videoKey) : '',
+          videoUrl: getPublicUrl(magnetItems[0].videoKey),
           qrDataUrl: album.qrDataUrl,
           magnets: {
             packName: magnetPack.name,
             items: magnetItems.map((i) => ({
               photoUrl: getPublicUrl(i.photoKey),
-              videoUrl: i.videoKey ? getPublicUrl(i.videoKey) : '',
+              videoUrl: getPublicUrl(i.videoKey),
             })),
           },
         }),
@@ -149,10 +147,9 @@ export async function POST(req: NextRequest) {
       customer_email: customerEmail,
       customer_name: customerName ?? '',
       photo_url: getPublicUrl(photoKey!),
-      video_url: videoKey ? getPublicUrl(videoKey) : '',
+      video_url: getPublicUrl(videoKey!),
       target_url: getPublicUrl(targetKey!),
-      // 'pending' until we've made the video (scripts/attach-video.ts activates it).
-      status: videoKey ? 'active' : 'pending',
+      status: 'active',
       plan: 'single',
       scan_count: 0,
       payment_status: 'paid',
@@ -169,7 +166,7 @@ export async function POST(req: NextRequest) {
     }
 
     await Promise.all([
-      sendCustomerConfirmationEmail({ to: customerEmail!, name: customerName ?? '', frameId, isDigital, needsVideo: !videoKey }),
+      sendCustomerConfirmationEmail({ to: customerEmail!, name: customerName ?? '', frameId, isDigital }),
       sendAdminOrderNotification({
         frameId,
         customerName: customerName ?? '',
@@ -177,7 +174,7 @@ export async function POST(req: NextRequest) {
         mobile: mobile ?? '',
         deliveryAddress: deliveryAddress ?? '',
         photoUrl: getPublicUrl(photoKey!),
-        videoUrl: videoKey ? getPublicUrl(videoKey) : '',
+        videoUrl: getPublicUrl(videoKey!),
         qrDataUrl,
         isDigital,
       }),

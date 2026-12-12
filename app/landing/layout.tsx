@@ -53,16 +53,9 @@ export const metadata: Metadata = {
 
 export default async function LandingLayout({ children }: { children: React.ReactNode }) {
   const region = await getRegion()
-  // Christmas cut-off: hides itself after 15 Dec 2026, midnight Sydney time.
-  const showChristmas = region === 'au' && Date.now() < Date.parse('2026-12-16T00:00:00+11:00')
   return (
     <div className={`site-shell ${montserrat.variable} ${cormorant.variable} flex min-h-screen flex-col`}>
       <Nav region={region} />
-      {showChristmas && (
-        <p className="bg-gold-brand px-4 py-2 text-center text-sm font-bold text-green-deep">
-          🎄 Order by 15 Dec for Christmas delivery
-        </p>
-      )}
       <main className="flex-1">{children}</main>
       <Footer region={region} />
     </div>

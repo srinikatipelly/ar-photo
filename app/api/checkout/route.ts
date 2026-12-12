@@ -75,8 +75,7 @@ export async function POST(req: NextRequest) {
             typeof p.photoKey === 'string' &&
             typeof p.videoKey === 'string' &&
             KEY_RE.photo.test(p.photoKey) &&
-            // '' = no video sent; we make one from their photos.
-            (p.videoKey === '' || KEY_RE.video.test(p.videoKey)),
+            KEY_RE.video.test(p.videoKey),
         )
       ) {
         return NextResponse.json(
@@ -110,10 +109,9 @@ export async function POST(req: NextRequest) {
       metadata = { ...common, kind: 'magnets', magnetOption: pack.key, items: itemsJson }
       cancelQuery = '?kind=magnets&cancelled=1'
     } else {
-      // The video is optional: without one we make it from their photos.
-      if (!photoKey) {
+      if (!photoKey || !videoKey) {
         return NextResponse.json(
-          { error: 'photoKey, targetKey and customerEmail are required.' },
+          { error: 'photoKey, videoKey, targetKey and customerEmail are required.' },
           { status: 400 },
         )
       }
@@ -156,7 +154,7 @@ export async function POST(req: NextRequest) {
               quantity: 1,
             },
           ]
-      metadata = { ...common, photoKey, videoKey: videoKey ?? '', kind: isDigital ? 'digital' : 'frame' }
+      metadata = { ...common, photoKey, videoKey, kind: isDigital ? 'digital' : 'frame' }
       if (isDigital) cancelQuery = '?kind=digital&cancelled=1'
     }
 

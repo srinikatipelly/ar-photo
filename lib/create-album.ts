@@ -25,8 +25,6 @@ export type CreateAlbumInput = {
   source?: string | null
   /** Set for paid storefront orders (AR magnets), so the album shows up as a paid sale. */
   payment?: { stripeSessionId: string; pricePaid: number }
-  /** Storefront orders may omit videos (we make them); the album stays 'pending' until then. */
-  allowMissingVideo?: boolean
 }
 
 export type CreateAlbumResult = { frameId: string; arUrl: string; qrDataUrl: string; count: number }
@@ -46,7 +44,7 @@ export async function createAlbum(input: CreateAlbumInput): Promise<CreateAlbumR
     throw new AlbumValidationError('targetKey (the combined .mind target) is required.')
   }
   for (const it of items) {
-    if (!it || !it.photoKey || (!it.videoKey && !input.allowMissingVideo)) {
+    if (!it || !it.photoKey || !it.videoKey) {
       throw new AlbumValidationError('Every item needs both a photoKey and a videoKey.')
     }
   }
@@ -56,7 +54,7 @@ export async function createAlbum(input: CreateAlbumInput): Promise<CreateAlbumR
   // Public URLs, in the SAME ORDER as the compiled target images.
   const itemUrls = items.map((it) => ({
     photoUrl: getPublicUrl(it.photoKey),
-    videoUrl: it.videoKey ? getPublicUrl(it.videoKey) : '',
+    videoUrl: getPublicUrl(it.videoKey),
   }))
 
   const frame = {
@@ -67,7 +65,7 @@ export async function createAlbum(input: CreateAlbumInput): Promise<CreateAlbumR
     photo_url: itemUrls[0].photoUrl,
     video_url: itemUrls[0].videoUrl,
     target_url: getPublicUrl(targetKey),
-    status: itemUrls.every((i) => i.videoUrl) ? 'active' : 'pending',
+    status: 'active',
     plan: 'album',
     items: itemUrls,
     partner_id: partnerId ?? null,

@@ -9,7 +9,6 @@ type Step = 'form' | 'compiling' | 'uploading' | 'error'
 
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024
 const MAX_VIDEO_SECONDS = 60
-const NO_VIDEO_NOTE = 'No video? We\u2019ll make one from your photos, free'
 
 /** Returns a user-facing problem with this video, or null when it's fine. */
 function checkVideo(file: File): Promise<string | null> {
@@ -372,18 +371,17 @@ export default function OrderForm() {
     if (isMagnets) {
       pairs.forEach((p, i) => {
         if (!p.photo) errs[`magnetPhoto${i}`] = `Magnet ${i + 1}: please add a photo.`
-        // Video is optional, but a rejected one must not be dropped silently.
-        if (!p.video && fieldErrors[`magnetVideo${i}`]) errs[`magnetVideo${i}`] = fieldErrors[`magnetVideo${i}`]
+        if (!p.video) errs[`magnetVideo${i}`] = fieldErrors[`magnetVideo${i}`] ?? `Magnet ${i + 1}: please add a video.`
       })
     } else {
       if (!photo) errs.photo = 'Please upload a frame photo.'
-      if (!video && fieldErrors.video) errs.video = fieldErrors.video
+      if (!video) errs.video = fieldErrors.video ?? 'Please upload a video.'
     }
     if (!isDigital) {
       validateAddress(delivery, 'delivery', errs)
       if (!postalSameAsDelivery) validateAddress(postal, 'postal', errs)
     }
-    if (!consentUpload) errs.consentUpload = 'You must consent to uploading your files.'
+    if (!consentUpload) errs.consentUpload = 'You must consent to uploading your photo and video.'
     if (!consentStore) errs.consentStore = 'You must give permission to store your files.'
     return errs
   }
@@ -449,7 +447,7 @@ export default function OrderForm() {
         setUploadPct(0)
 
         // Split the 0-95% progress bar evenly across every file (2 per magnet + the target).
-        const totalFiles = pairs.length + pairs.filter((p) => p.video).length + 1
+        const totalFiles = pairs.length * 2 + 1
         let uploaded = 0
         const nextFile = async (file: File, type: string) => {
           const start = Math.round((uploaded / totalFiles) * 95)
@@ -462,7 +460,7 @@ export default function OrderForm() {
         const items: { photoKey: string; videoKey: string }[] = []
         for (const p of pairs) {
           const photoKey = await nextFile(p.photo!, 'photo')
-          const videoKey = p.video ? await nextFile(p.video, 'video') : ''
+          const videoKey = await nextFile(p.video!, 'video')
           items.push({ photoKey, videoKey })
         }
         const targetKey = await nextFile(targetFile, 'target')
@@ -477,7 +475,7 @@ export default function OrderForm() {
         setUploadPct(0)
 
         const photoKey = await uploadToR2WithProgress(photo!, 'photo', 0, 33)
-        const videoKey = video ? await uploadToR2WithProgress(video, 'video', 33, 66) : ''
+        const videoKey = await uploadToR2WithProgress(video!, 'video', 33, 66)
         const targetKey = await uploadToR2WithProgress(targetFile, 'target', 66, 95)
         fileFields = { photoKey, videoKey, targetKey }
       }
@@ -568,7 +566,7 @@ export default function OrderForm() {
         Scan the QR code and watch your still photo transform into a moving video memory - relived,
         every single time.{' '}
         {isMagnets
-          ? 'Choose your pack, add a photo (and a video, if you have one) for each magnet, and pay securely online. We’ll make your magnets and dispatch them in 2-3 business days.'
+          ? 'Choose your pack, add a photo and a video for each magnet, and pay securely online. We’ll make your magnets and dispatch them in 2-3 business days.'
           : isDigital
             ? 'This is a Digital AR Only order - no physical frame is sent. Within 1-2 business days we’ll email your photo with the QR code attached, ready to print and frame yourself.'
             : "We'll craft your personalised AR frame and dispatch it in 2-3 business days."}
@@ -657,7 +655,7 @@ export default function OrderForm() {
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {[
           { n: '1', title: 'Choose your moment', body: 'Pick the occasion - baby, couple, family or celebration.' },
-          { n: '2', title: 'Send your photo', body: 'Add a video if you have one. If not, we\u2019ll make one from your photos, free.' },
+          { n: '2', title: 'Send your photo + video', body: 'We embed your video memory behind the QR code.' },
           { n: '3', title: 'Scan & relive it', body: 'Point your phone at the QR - your memory plays instantly.' },
         ].map((s) => (
           <div key={s.n} className="rounded-2xl border border-cream/15 bg-green-mid/30 p-5">
@@ -767,23 +765,15 @@ export default function OrderForm() {
         </div>
 
         <div className="mt-4">
-          <p className="text-sm font-medium text-cream/80">Video to play in AR <span className="text-xs font-normal text-cream/40">(optional)</span></p>
-          <p className="mt-0.5 text-sm font-medium text-gold-brand">{NO_VIDEO_NOTE}</p>
+          <p className="text-sm font-medium text-cream/80">Video to play in AR <span className="text-gold-brand">*</span></p>
           <p className="mt-0.5 text-xs text-cream/40">MP4 or MOV · max 1 minute · max 200 MB</p>
           <label className={`mt-2 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-5 transition hover:bg-green-deep/40 ${fieldErrors.video ? 'border-red-400/60 bg-red-500/10' : 'border-cream/20'}`}>
             <span className="text-2xl" aria-hidden="true">{video ? '🎬' : '🎥'}</span>
-            <span className="text-sm font-medium text-cream/80">{video ? video.name : 'Click to choose a video (optional)'}</span>
+            <span className="text-sm font-medium text-cream/80">{video ? video.name : 'Click to choose a video'}</span>
             {video && <span className="text-xs text-cream/40">{(video.size / 1024 / 1024).toFixed(1)} MB</span>}
             <input ref={videoRef} type="file" accept="video/mp4,video/quicktime" className="sr-only" />
           </label>
-          {fieldErrors.video && (
-            <p className="mt-1 text-xs text-red-300">
-              {fieldErrors.video}{' '}
-              <button type="button" className="underline" onClick={() => setFieldErrors((e) => { const n = { ...e }; delete n.video; return n })}>
-                Continue without a video
-              </button>
-            </p>
-          )}
+          {fieldErrors.video && <p className="mt-1 text-xs text-red-300">{fieldErrors.video}</p>}
         </div>
         </div>
 
@@ -796,9 +786,8 @@ export default function OrderForm() {
             <p className="mb-4 text-xs text-cream/40">
               {magnetPack.name}: add {magnetPack.count === 1 ? 'one photo and one video' : `a photo and a video for each of the ${magnetPack.count} magnets`}.
               Photos: JPEG, PNG or WebP - square photos suit the small magnets (we print them 6.35 cm square).
-              Videos (optional): MP4 or MOV · max 1 minute · max 200 MB each.
+              Videos: MP4 or MOV · max 1 minute · max 200 MB each.
             </p>
-            <p className="mb-4 text-sm font-medium text-gold-brand">{NO_VIDEO_NOTE}</p>
             <div className="space-y-4">
               {pairs.map((p, i) => {
                 const pErr = fieldErrors[`magnetPhoto${i}`]
@@ -830,7 +819,7 @@ export default function OrderForm() {
                       <div>
                         <label className={slot(!!vErr)}>
                           <span className="text-2xl" aria-hidden="true">{p.video ? '🎬' : '🎥'}</span>
-                          <span className="break-all text-sm font-medium text-cream/80">{p.video ? p.video.name : 'Choose video (optional)'}</span>
+                          <span className="break-all text-sm font-medium text-cream/80">{p.video ? p.video.name : 'Choose video'}</span>
                           {p.video && <span className="text-xs text-cream/40">{(p.video.size / 1024 / 1024).toFixed(1)} MB</span>}
                           <input
                             type="file"
@@ -844,14 +833,7 @@ export default function OrderForm() {
                             }}
                           />
                         </label>
-                        {vErr && (
-                          <p className="mt-1 text-xs text-red-300">
-                            {vErr}{' '}
-                            <button type="button" className="underline" onClick={() => setPairFile(i, 'video', null)}>
-                              Continue without a video
-                            </button>
-                          </p>
-                        )}
+                        {vErr && <p className="mt-1 text-xs text-red-300">{vErr}</p>}
                       </div>
                     </div>
                   </div>
@@ -920,9 +902,8 @@ export default function OrderForm() {
               className="mt-0.5 h-4 w-4 shrink-0 rounded border-cream/30 accent-gold-brand"
             />
             <span className="text-sm leading-6">
-              I consent to The Golden Frame collecting and processing my uploaded photo and video
-              (or making a video from my photos if I don&apos;t send one) to create my personalised AR{' '}
-              {isMagnets ? 'magnets' : 'frame'}.{' '}
+              I consent to The Golden Frame collecting and processing my uploaded photo and video to
+              create my personalised AR {isMagnets ? 'magnets' : 'frame'}.{' '}
               <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-gold-brand underline">See Terms &amp; Privacy</a>
               <span className="ml-1 text-gold-brand">*</span>
             </span>
