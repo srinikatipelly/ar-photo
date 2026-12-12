@@ -7,24 +7,30 @@ import { fridgeMagnets, getMagnetOption, type MagnetKey } from '@/lib/site-conte
 
 type Step = 'form' | 'compiling' | 'uploading' | 'error'
 
-const MAX_VIDEO_BYTES = 200 * 1024 * 1024
-const MAX_VIDEO_SECONDS = 60
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024
+const MAX_VIDEO_SECONDS = 300
 
 /** Returns a user-facing problem with this video, or null when it's fine. */
 function checkVideo(file: File): Promise<string | null> {
-  if (file.size > MAX_VIDEO_BYTES) return Promise.resolve('Video must be under 200 MB.')
+  if (file.size > MAX_VIDEO_BYTES)
+    return Promise.resolve(`Your video is ${(file.size / 1024 / 1024).toFixed(0)} MB, which is over the 500 MB limit. Please choose a smaller or shorter video.`)
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)
     const vid = document.createElement('video')
     vid.preload = 'metadata'
     vid.onloadedmetadata = () => {
       URL.revokeObjectURL(url)
-      resolve(vid.duration > MAX_VIDEO_SECONDS ? 'Video must be 1 minute or shorter.' : null)
+      resolve(
+        vid.duration > MAX_VIDEO_SECONDS
+          ? `Your video is ${Math.floor(vid.duration / 60)} min ${Math.round(vid.duration % 60)} s long, which is over the 5 minute limit. Please trim it and try again.`
+          : null,
+      )
     }
-    vid.onerror = () => {
-      URL.revokeObjectURL(url)
-      resolve('That video could not be read. Please choose an MP4 or MOV.')
-    }
+    // Some phone videos (e.g. HEVC .mov) can't be read by desktop browsers. We can't check
+    // their length, so accept them rather than blocking the order (size is still checked).
+    const giveUp = () => { URL.revokeObjectURL(url); resolve(null) }
+    vid.onerror = giveUp
+    setTimeout(giveUp, 8000)
     vid.src = url
   })
 }
@@ -279,26 +285,20 @@ export default function OrderForm() {
       const file = videoEl?.files?.[0] ?? null
       if (!file) { setVideo(null); return }
       if (file.size > MAX_VIDEO_BYTES) {
-        setFieldErrors((e) => ({ ...e, video: 'Video must be under 200 MB.' }))
+        setFieldErrors((e) => ({ ...e, video: `Your video is ${(file.size / 1024 / 1024).toFixed(0)} MB, which is over the 500 MB limit. Please choose a smaller or shorter video.` }))
         setVideo(null)
         if (videoEl) videoEl.value = ''
         return
       }
-      const url = URL.createObjectURL(file)
-      const vid = document.createElement('video')
-      vid.preload = 'metadata'
-      vid.onloadedmetadata = () => {
-        URL.revokeObjectURL(url)
-        if (vid.duration > MAX_VIDEO_SECONDS) {
-          setFieldErrors((e) => ({ ...e, video: 'Video must be 1 minute or shorter.' }))
-          setVideo(null)
-          if (videoEl) videoEl.value = ''
-        } else {
-          setFieldErrors((e) => { const n = { ...e }; delete n.video; return n })
-          setVideo(file)
-        }
+      const problem = await checkVideo(file)
+      if (problem) {
+        setFieldErrors((e) => ({ ...e, video: problem }))
+        setVideo(null)
+        if (videoEl) videoEl.value = ''
+      } else {
+        setFieldErrors((e) => { const n = { ...e }; delete n.video; return n })
+        setVideo(file)
       }
-      vid.src = url
     }
 
     photoEl?.addEventListener('change', onPhotoChange)
@@ -405,8 +405,15 @@ export default function OrderForm() {
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) setUploadPct(Math.round(startPct + (e.loaded / e.total) * (endPct - startPct)))
       }
-      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('Upload failed. Please try again.')))
-      xhr.onerror = () => reject(new Error('Upload failed. Please try again.'))
+      const what = type === 'video' ? 'video' : type === 'photo' ? 'photo' : 'photo data'
+      const mb = (file.size / 1024 / 1024).toFixed(0)
+      xhr.onload = () =>
+        xhr.status >= 200 && xhr.status < 300
+          ? resolve()
+          : reject(new Error(`Your ${what} (${mb} MB) was rejected by our storage (error ${xhr.status}). Please try again, or contact us if it keeps happening.`))
+      xhr.onerror = () =>
+        reject(new Error(`Your ${what} (${mb} MB) could not be uploaded - the connection was interrupted. Please check your internet connection and try again.`))
+      xhr.ontimeout = xhr.onerror
       xhr.send(file)
     })
     return key
@@ -549,7 +556,8 @@ export default function OrderForm() {
     .filter((k) => fieldErrors[k])
     .map((k) => {
       const m = k.match(/^magnet(Photo|Video)(\d+)$/)
-      if (m) return `Magnet ${Number(m[2]) + 1} ${m[1].toLowerCase()}`
+      if (m) return `Magnet ${Number(m[2]) + 1} ${m[1].toLowerCase()}${m[1] === 'Video' ? `: ${fieldErrors[k]}` : ''}`
+      if (k === 'video') return fieldErrors[k]
       return FIELD_LABELS[k] ?? fieldErrors[k]
     })
 
@@ -766,7 +774,7 @@ export default function OrderForm() {
 
         <div className="mt-4">
           <p className="text-sm font-medium text-cream/80">Video to play in AR <span className="text-gold-brand">*</span></p>
-          <p className="mt-0.5 text-xs text-cream/40">MP4 or MOV · max 1 minute · max 200 MB</p>
+          <p className="mt-0.5 text-xs text-cream/40">MP4 or MOV · max 5 minutes · max 500 MB</p>
           <label className={`mt-2 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-5 transition hover:bg-green-deep/40 ${fieldErrors.video ? 'border-red-400/60 bg-red-500/10' : 'border-cream/20'}`}>
             <span className="text-2xl" aria-hidden="true">{video ? '🎬' : '🎥'}</span>
             <span className="text-sm font-medium text-cream/80">{video ? video.name : 'Click to choose a video'}</span>
@@ -786,7 +794,7 @@ export default function OrderForm() {
             <p className="mb-4 text-xs text-cream/40">
               {magnetPack.name}: add {magnetPack.count === 1 ? 'one photo and one video' : `a photo and a video for each of the ${magnetPack.count} magnets`}.
               Photos: JPEG, PNG or WebP - square photos suit the small magnets (we print them 6.35 cm square).
-              Videos: MP4 or MOV · max 1 minute · max 200 MB each.
+              Videos: MP4 or MOV · max 5 minutes · max 500 MB each.
             </p>
             <div className="space-y-4">
               {pairs.map((p, i) => {
@@ -942,7 +950,7 @@ export default function OrderForm() {
       <div className="mt-6 flex flex-wrap justify-center gap-6 text-xs text-cream/40">
         <span>✉️ Confirmation sent to your email</span>
         <span>{isDigital ? '📱 Photo + QR emailed in 1-2 business days' : '📦 Dispatched in 2-3 business days'}</span>
-        <span>🎥 Video: max 1 min · 200 MB</span>
+        <span>🎥 Video: max 5 min · 500 MB</span>
       </div>
       </div>
     </main>

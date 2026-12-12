@@ -35,7 +35,7 @@ function IndiaConcierge() {
     {
       icon: '💬',
       label: 'Message us on WhatsApp',
-      body: 'Tell us what you need and send through your photo and video — up to 1 minute long.',
+      body: 'Tell us what you need and send through your photo and video — up to 5 minutes long.',
     },
     {
       icon: '🪄',

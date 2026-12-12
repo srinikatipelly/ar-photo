@@ -263,7 +263,7 @@ export const pricingTiers: PricingTier[] = [
     features: [
       'Premium 6×8 AR photo frame',
       'Free delivery anywhere in Australia',
-      'Up to 1 minute of video, with sound',
+      'Up to 5 minutes of video, with sound',
       'Hidden QR code - no app needed',
       'Your memories carefully handled at every step',
     ],
